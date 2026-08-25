@@ -1,0 +1,121 @@
+"use client";
+
+import { AppShell } from "@/components/app-shell";
+import { Button, Card, ErrorState, Input } from "@/components/ui";
+import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/format";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+
+export default function BookPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const facility = useQuery({ queryKey: ["parking", params.id], queryFn: () => api.facility(params.id) as Promise<{ name: string; id: string }> });
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() as Promise<{ vehicles: { id: string; nickname: string; licensePlate: string; isDefault: boolean }[] }> });
+  const [duration, setDuration] = useState(120);
+  const [start, setStart] = useState(() => {
+    const d = new Date();
+    d.setMinutes(0, 0, 0);
+    d.setHours(d.getHours() + 1);
+    return d.toISOString().slice(0, 16);
+  });
+  const [vehicleId, setVehicleId] = useState("");
+  const [card, setCard] = useState("visa_4242");
+  const [error, setError] = useState<string | null>(null);
+
+  const startIso = useMemo(() => new Date(start).toISOString(), [start]);
+  const quote = useQuery({
+    queryKey: ["quote", params.id, duration, startIso],
+    queryFn: () => api.quote(params.id, duration, startIso) as Promise<{ baseAmount: number; dynamicAdjustment: number; serviceFee: number; totalAmount: number; demandMultiplier: number; label: string }>,
+    enabled: !!params.id,
+  });
+
+  const vehicles = me.data?.vehicles ?? [];
+  const selected = vehicleId || vehicles.find((v) => v.isDefault)?.id || vehicles[0]?.id;
+
+  const confirm = useMutation({
+    mutationFn: async () => {
+      if (!selected) throw new Error("Add a vehicle in Profile first.");
+      const held = (await api.hold({
+        facilityId: params.id,
+        vehicleId: selected,
+        startTime: startIso,
+        durationMinutes: duration,
+      })) as { hold: { id: string } };
+      return api.confirmBooking({ holdId: held.hold.id, paymentMethodToken: card }) as Promise<{ id: string }>;
+    },
+    onSuccess: (booking) => router.push(`/bookings/${booking.id}`),
+    onError: (e: Error) => setError(e.message),
+  });
+
+  return (
+    <AppShell>
+      <h1 className="text-3xl font-semibold">Reserve {facility.data?.name ?? "parking"}</h1>
+      <p className="text-sm text-[var(--muted)]">Choose arrival, duration, vehicle, then confirm mock payment.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <Card>
+          <label className="block text-sm font-medium">
+            Arrival
+            <Input type="datetime-local" className="mt-1" value={start} onChange={(e) => setStart(e.target.value)} />
+          </label>
+          <label className="mt-4 block text-sm font-medium">
+            Duration (minutes)
+            <Input type="number" min={30} step={30} className="mt-1" value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
+          </label>
+          <label className="mt-4 block text-sm font-medium">
+            Vehicle
+            <select className="mt-1 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2.5" value={selected} onChange={(e) => setVehicleId(e.target.value)}>
+              {vehicles.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.nickname} · {v.licensePlate}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium">Payment method (mock)</legend>
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="radio" name="card" checked={card === "visa_4242"} onChange={() => setCard("visa_4242")} />
+              Visa ending 4242
+            </label>
+            <label className="mt-2 flex items-center gap-2 text-sm">
+              <input type="radio" name="card" checked={card === "mastercard_4444"} onChange={() => setCard("mastercard_4444")} />
+              Mastercard ending 4444
+            </label>
+          </fieldset>
+        </Card>
+        <Card>
+          <h2 className="font-semibold">{quote.data?.label ?? "Smart Price"}</h2>
+          {quote.data ? (
+            <ul className="mt-4 space-y-2 text-sm">
+              <li className="flex justify-between">
+                <span>Base parking</span>
+                <span>{formatMoney(quote.data.baseAmount)}</span>
+              </li>
+              <li className="flex justify-between">
+                <span>High-demand adjustment ×{quote.data.demandMultiplier}</span>
+                <span>{formatMoney(quote.data.dynamicAdjustment)}</span>
+              </li>
+              <li className="flex justify-between">
+                <span>Service fee</span>
+                <span>{formatMoney(quote.data.serviceFee)}</span>
+              </li>
+              <li className="flex justify-between border-t border-[var(--border)] pt-2 text-base font-semibold">
+                <span>Total</span>
+                <span>{formatMoney(quote.data.totalAmount)}</span>
+              </li>
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">Calculating price…</p>
+          )}
+          {error && <p className="mt-3 text-sm text-[#b42318]">{error}</p>}
+          <Button className="mt-6 w-full" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
+            {confirm.isPending ? "Holding space…" : "Confirm reservation"}
+          </Button>
+          <p className="mt-2 text-xs text-[var(--muted)]">A 5-minute hold protects this space until payment completes.</p>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}

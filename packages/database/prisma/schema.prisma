@@ -1,0 +1,418 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  DRIVER
+  OPERATOR
+  ADMIN
+  SUPPORT
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum BookingStatus {
+  HOLD
+  PENDING_PAYMENT
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+enum FacilityStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum SpaceStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+}
+
+enum SpaceType {
+  STANDARD
+  EV
+  ACCESSIBLE
+  VIP
+  MOTORCYCLE
+}
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  WARNING
+  ERROR
+  MAINTENANCE
+}
+
+enum DeviceType {
+  BARRIER
+  SENSOR
+  LED_GUIDANCE
+  LED_ADVERTISING
+  CAMERA
+  LPR
+  SOLAR_MONITOR
+  ENTRY_TERMINAL
+  EXIT_TERMINAL
+}
+
+model User {
+  id                String     @id @default(uuid())
+  firstName         String
+  lastName          String
+  email             String     @unique
+  phone             String?
+  passwordHash      String
+  role              UserRole
+  status            UserStatus @default(ACTIVE)
+  preferredLanguage String     @default("en")
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  vehicles          Vehicle[]
+  bookings          Booking[]
+  operatorFacilities OperatorFacility[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  refreshTokens     RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Vehicle {
+  id           String    @id @default(uuid())
+  userId       String
+  licensePlate String
+  nickname     String
+  make         String
+  model        String
+  color        String
+  isEv         Boolean   @default(false)
+  isDefault    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+
+  @@index([userId])
+  @@index([licensePlate])
+}
+
+model ParkingFacility {
+  id             String         @id @default(uuid())
+  name           String
+  code           String         @unique
+  description    String
+  address        String
+  city           String
+  district       String
+  country        String         @default("TR")
+  latitude       Float
+  longitude      Float
+  timezone       String         @default("Europe/Istanbul")
+  currency       String         @default("TRY")
+  capacity       Int
+  baseHourlyRate Decimal        @db.Decimal(10, 2)
+  status         FacilityStatus @default(ACTIVE)
+  openingHours   Json
+  rating         Decimal        @db.Decimal(3, 2)
+  covered        Boolean        @default(true)
+  open24h        Boolean        @default(false)
+  evCharging     Boolean        @default(false)
+  accessible     Boolean        @default(true)
+  heightLimitM   Decimal?       @db.Decimal(4, 2)
+  cancellationPolicy String
+  heroImageKey   String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  zones          ParkingZone[]
+  spaces         ParkingSpace[]
+  amenities      ParkingAmenity[]
+  bookings       Booking[]
+  holds          BookingHold[]
+  devices        HardwareDevice[]
+  occupancyEvents OccupancyEvent[]
+  snapshots      OccupancySnapshot[]
+  forecasts      DemandForecast[]
+  pricingRules   PricingRule[]
+  operators      OperatorFacility[]
+  reviews        Review[]
+}
+
+model OperatorFacility {
+  userId     String
+  facilityId String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, facilityId])
+}
+
+model ParkingAmenity {
+  id         String           @id @default(uuid())
+  facilityId String
+  key        String
+  label      String
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+}
+
+model ParkingZone {
+  id            String           @id @default(uuid())
+  facilityId    String
+  name          String
+  code          String
+  capacity      Int
+  type          String
+  priceModifier Decimal          @db.Decimal(4, 2) @default(1.00)
+  facility      ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  spaces        ParkingSpace[]
+  devices       HardwareDevice[]
+
+  @@unique([facilityId, code])
+}
+
+model ParkingSpace {
+  id           String           @id @default(uuid())
+  facilityId   String
+  zoneId       String
+  displayCode  String
+  type         SpaceType        @default(STANDARD)
+  status       SpaceStatus      @default(AVAILABLE)
+  sensorDeviceId String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  facility     ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  zone         ParkingZone      @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+  devices      HardwareDevice[]
+
+  @@unique([facilityId, displayCode])
+  @@index([facilityId, status])
+}
+
+model BookingHold {
+  id               String          @id @default(uuid())
+  facilityId       String
+  userId           String
+  vehicleId        String
+  startTime        DateTime
+  expectedEndTime  DateTime
+  expiresAt        DateTime
+  baseAmount       Decimal         @db.Decimal(10, 2)
+  dynamicAdjustment Decimal        @db.Decimal(10, 2)
+  serviceFee       Decimal         @db.Decimal(10, 2)
+  totalAmount      Decimal         @db.Decimal(10, 2)
+  currency         String          @default("TRY")
+  demandMultiplier Decimal         @db.Decimal(4, 2)
+  createdAt        DateTime        @default(now())
+  facility         ParkingFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, expiresAt])
+}
+
+model Booking {
+  id                String          @id @default(uuid())
+  bookingNumber     String          @unique
+  userId            String
+  vehicleId         String
+  facilityId        String
+  spaceId           String?
+  startTime         DateTime
+  expectedEndTime   DateTime
+  actualCheckIn     DateTime?
+  actualCheckOut    DateTime?
+  status            BookingStatus
+  baseAmount        Decimal         @db.Decimal(10, 2)
+  dynamicAdjustment Decimal         @db.Decimal(10, 2)
+  serviceFee        Decimal         @db.Decimal(10, 2)
+  totalAmount       Decimal         @db.Decimal(10, 2)
+  finalAmount       Decimal?        @db.Decimal(10, 2)
+  currency          String          @default("TRY")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id])
+  vehicle  Vehicle          @relation(fields: [vehicleId], references: [id])
+  facility ParkingFacility  @relation(fields: [facilityId], references: [id])
+  space    ParkingSpace?    @relation(fields: [spaceId], references: [id])
+  payments Payment[]
+  events   BookingEvent[]
+
+  @@index([userId])
+  @@index([facilityId, status])
+  @@index([bookingNumber])
+  @@index([startTime])
+}
+
+model BookingEvent {
+  id        String   @id @default(uuid())
+  bookingId String
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  bookingId   String
+  provider    String
+  methodToken String
+  status      String
+  amount      Decimal  @db.Decimal(10, 2)
+  currency    String
+  createdAt   DateTime @default(now())
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model PricingRule {
+  id           String           @id @default(uuid())
+  facilityId   String
+  name         String
+  peakHours    Json
+  weekendMultiplier Decimal     @db.Decimal(4, 2)
+  serviceFee   Decimal          @db.Decimal(10, 2)
+  facility     ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+}
+
+model OccupancyEvent {
+  id         String           @id @default(uuid())
+  facilityId String
+  occupied   Int
+  available  Int
+  createdAt  DateTime         @default(now())
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, createdAt])
+}
+
+model OccupancySnapshot {
+  id         String           @id @default(uuid())
+  facilityId String
+  hourOfWeek Int
+  occupancy  Decimal          @db.Decimal(5, 2)
+  capturedAt DateTime
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, capturedAt])
+  @@index([facilityId, hourOfWeek])
+}
+
+model DemandForecast {
+  id         String           @id @default(uuid())
+  facilityId String
+  horizonMin Int
+  occupancy  Decimal          @db.Decimal(5, 2)
+  generatedAt DateTime        @default(now())
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+}
+
+model HardwareDevice {
+  id               String          @id @default(uuid())
+  externalId       String          @unique
+  manufacturer     String
+  model            String
+  type             DeviceType
+  facilityId       String
+  zoneId           String?
+  spaceId          String?
+  connectionId     String?
+  firmwareVersion  String
+  status           DeviceStatus    @default(ONLINE)
+  lastHeartbeat    DateTime        @default(now())
+  integrationProvider String       @default("mock")
+  metadata         Json
+  displayMessage   String?
+  facility         ParkingFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  zone             ParkingZone?    @relation(fields: [zoneId], references: [id])
+  space            ParkingSpace?   @relation(fields: [spaceId], references: [id])
+  events           HardwareEvent[]
+
+  @@index([facilityId])
+  @@index([externalId])
+}
+
+model HardwareEvent {
+  id               String          @id @default(uuid())
+  deviceId         String?
+  facilityId       String?
+  eventType        String
+  status           String          @default("PROCESSED")
+  payloadSummary   String
+  payload          Json
+  createdAt        DateTime        @default(now())
+  device           HardwareDevice? @relation(fields: [deviceId], references: [id])
+
+  @@index([createdAt])
+  @@index([eventType])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  type      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Review {
+  id         String           @id @default(uuid())
+  facilityId String
+  author     String
+  rating     Int
+  comment    String
+  facility   ParkingFacility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+}
+
+model ScoringConfig {
+  id         String @id @default("default")
+  distance   Float  @default(0.30)
+  availability Float @default(0.25)
+  price      Float  @default(0.20)
+  occupancyForecast Float @default(0.15)
+  amenities  Float  @default(0.10)
+}

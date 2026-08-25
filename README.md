@@ -1,0 +1,104 @@
+# ParkFlow
+
+Investor-ready proof of concept for a **smart parking platform** aimed at Istanbul first, then Turkey.
+
+ParkFlow lets drivers discover demonstration parking sites, see live availability, reserve with a 5-minute hold, pay with a mock card, check in/out, and receive transparent AI recommendations. Operators watch occupancy, bookings, devices, LED signage, and revenue in real time.
+
+This repository is a **demonstration**. Named sites (Taksim Smart Park, Beşiktaş Central Parking, and others) are fictional seed data, not live commercial facilities.
+
+## Architecture
+
+pnpm + Turborepo modular monolith:
+
+- `apps/api` — NestJS REST + Socket.IO + OpenAPI (`/api/docs`)
+- `apps/web` — Next.js driver web (port **43123**)
+- `apps/admin` — Next.js operator / admin portal (port **43124**)
+- `apps/mobile` — Expo (React Native) driver app
+- `packages/database` — Prisma / PostgreSQL
+- `packages/shared` — pricing, forecast, ranking, booking state machine
+- `packages/types`, `validation`, `api-client`, `config`
+
+See [docs/architecture.md](docs/architecture.md).
+
+## Prerequisites
+
+- Node.js 22+
+- pnpm 10
+- PostgreSQL 16 (`docker compose up -d` or a local instance)
+- Redis optional (holds use PostgreSQL)
+
+## Environment
+
+Copy `.env.example` to `.env`. Important variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection |
+| `REDIS_URL` | Optional |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Token signing |
+| `NEXT_PUBLIC_API_URL` / `EXPO_PUBLIC_API_URL` | Browser / mobile API origin |
+| `DEMO_MODE` | Enables admin demo controls and hardware simulator |
+| `HARDWARE_API_KEY` | Protects `POST /api/v1/hardware/events` |
+
+## Database
+
+```bash
+docker compose up -d   # if you use Compose
+pnpm install
+pnpm --filter @parkflow/database generate
+pnpm db:migrate
+pnpm db:seed
+```
+
+## Development
+
+```bash
+pnpm dev
+```
+
+Or individually:
+
+```bash
+pnpm dev:api    # http://127.0.0.1:43120
+pnpm dev:web    # http://127.0.0.1:43123
+pnpm dev:admin  # http://127.0.0.1:43124
+```
+
+API docs: http://127.0.0.1:43120/api/docs  
+Health: http://127.0.0.1:43120/health
+
+## Demo credentials
+
+Password for all seeded users: `ParkFlow!2026`
+
+| Email | Role |
+| --- | --- |
+| driver@smartparking.demo | DRIVER |
+| operator@smartparking.demo | OPERATOR |
+| admin@smartparking.demo | ADMIN |
+| support@smartparking.demo | SUPPORT |
+
+## Demo mode
+
+With `DEMO_MODE=true`, the admin portal **Demo controls** page can reset seed data, change occupancy, fail devices, and fire barrier/LED events. These routes return `DEMO_DISABLED` when the flag is false.
+
+Investor walkthrough: [docs/demo-script.md](docs/demo-script.md).
+
+## Testing
+
+```bash
+pnpm test          # unit + API domain tests
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm test:e2e      # Playwright (web running)
+```
+
+## Known POC limitations
+
+- Payments are mocked (`MockPaymentProvider`). No Turkish acquiring, Apple Pay, or Google Pay.
+- Hardware is simulated. Webhook + provider interfaces are the extension point.
+- Maps use OpenStreetMap (no paid map key).
+- AI is deterministic scoring + weighted moving-average forecast, not a trained model.
+- Redis is optional; booking holds live in PostgreSQL with a 5-minute TTL.
+- Expo mobile covers the driver journey; push notifications are abstracted, not wired to APNs/FCM.

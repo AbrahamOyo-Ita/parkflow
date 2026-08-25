@@ -1,0 +1,7 @@
+{
+  "name": "@parkflow/config",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "scripts": { "lint": "echo ok", "typecheck": "echo ok" }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "parkflow",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "dev:api": "turbo run dev --filter=@parkflow/api",
+    "dev:web": "turbo run dev --filter=@parkflow/web",
+    "dev:admin": "turbo run dev --filter=@parkflow/admin",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @parkflow/web exec playwright test",
+    "db:migrate": "pnpm --filter @parkflow/database migrate",
+    "db:seed": "pnpm --filter @parkflow/database seed",
+    "db:reset": "pnpm --filter @parkflow/database reset",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.3"
+  }
+}
