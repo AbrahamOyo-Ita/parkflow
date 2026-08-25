@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "ParkFlow Operator", description: "Pa
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${plus.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${plus.variable} antialiased`} suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>
