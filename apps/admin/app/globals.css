@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #eef2f3;
-  --foreground: #132026;
-  --primary: #0e3a45;
-  --primary-2: #1a6b75;
-  --accent: #d4a017;
-  --success: #1f7a54;
-  --warning: #c47b16;
-  --error: #b42318;
-  --muted: #5c6b70;
-  --card: #ffffff;
-  --border: #d9e0e2;
+  --background: #080a0c;
+  --foreground: #ece8df;
+  --primary: #d7c4a3;
+  --primary-2: #8fbfb6;
+  --accent: #c4a574;
+  --success: #8fbfa0;
+  --warning: #d4a574;
+  --error: #d9897a;
+  --muted: #8a9088;
+  --card: #101418;
+  --border: rgba(232, 226, 214, 0.1);
+  --glow: rgba(196, 165, 116, 0.12);
 }
 
 @theme inline {
@@ -19,15 +20,39 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --font-sans: var(--font-plus);
+  --font-display: var(--font-display);
+}
+
+html {
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(196, 165, 116, 0.09), transparent 50%),
+    radial-gradient(900px 500px at 100% 0%, rgba(143, 191, 182, 0.07), transparent 45%),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-plus), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.011em;
+}
+
+.font-display {
+  font-family: var(--font-display), "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 *:focus-visible {
-  outline: 2px solid #1a6b75;
-  outline-offset: 2px;
+  outline: 2px solid #c4a574;
+  outline-offset: 3px;
+}
+
+select,
+input {
+  color-scheme: dark;
 }

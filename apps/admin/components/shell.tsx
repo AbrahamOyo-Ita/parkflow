@@ -4,17 +4,30 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import { useEffect, useState } from "react";
+import {
+  Activity,
+  Building2,
+  Cpu,
+  LayoutDashboard,
+  LineChart,
+  LogOut,
+  ParkingCircle,
+  ScrollText,
+  SlidersHorizontal,
+  Ticket,
+  Users,
+} from "lucide-react";
 
 const links = [
-  ["/", "Overview"],
-  ["/occupancy", "Live occupancy"],
-  ["/bookings", "Bookings"],
-  ["/devices", "Hardware"],
-  ["/analytics", "Analytics"],
-  ["/facilities", "Facilities"],
-  ["/users", "Users"],
-  ["/audit", "Audit"],
-  ["/demo", "Demo controls"],
+  { href: "/", label: "Command", icon: LayoutDashboard },
+  { href: "/occupancy", label: "Live floor", icon: ParkingCircle },
+  { href: "/bookings", label: "Reservations", icon: Ticket },
+  { href: "/devices", label: "Hardware", icon: Cpu },
+  { href: "/analytics", label: "Demand", icon: LineChart },
+  { href: "/facilities", label: "Sites", icon: Building2 },
+  { href: "/users", label: "People", icon: Users },
+  { href: "/audit", label: "Audit", icon: ScrollText },
+  { href: "/demo", label: "Demo desk", icon: SlidersHorizontal },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -25,37 +38,56 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (!getToken()) router.replace("/login");
     else setOk(true);
   }, [router]);
-  if (!ok) return <p className="p-8 text-sm">Loading operator portal…</p>;
+  if (!ok) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-[var(--muted)]">
+        Opening command center…
+      </div>
+    );
+  }
   return (
-    <div className="min-h-screen md:pl-64">
-      <aside className="border-b border-[var(--border)] bg-primary text-white md:fixed md:inset-y-0 md:left-0 md:w-64 md:border-b-0">
-        <div className="px-5 py-6">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/60">Operator</p>
-          <h1 className="text-2xl font-semibold">ParkFlow</h1>
+    <div className="min-h-screen md:pl-[248px]">
+      <aside className="border-b border-[var(--border)] bg-[#0b0e10]/90 backdrop-blur-xl md:fixed md:inset-y-0 md:left-0 md:flex md:w-[248px] md:flex-col md:border-b-0 md:border-r">
+        <div className="px-6 py-7">
+          <div className="flex items-center gap-2 text-[#8fbfb6]">
+            <Activity size={16} aria-hidden />
+            <span className="text-[10px] uppercase tracking-[0.28em]">Istanbul · live</span>
+          </div>
+          <p className="font-display mt-3 text-[34px] leading-none text-[#ece8df]">ParkFlow</p>
+          <p className="mt-2 text-xs text-[var(--muted)]">Operator command</p>
         </div>
-        <nav className="flex flex-wrap gap-1 px-3 pb-4 md:flex-col">
-          {links.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              className={`rounded-lg px-3 py-2 text-sm ${path === href ? "bg-white/15" : "text-white/80 hover:bg-white/10"}`}
-            >
-              {label}
-            </Link>
-          ))}
+        <nav className="flex flex-wrap gap-1 px-3 pb-4 md:flex-1 md:flex-col">
+          {links.map((item) => {
+            const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
+                  active ? "bg-white/8 text-[#ece8df] shadow-[inset_0_0_0_1px_rgba(232,226,214,0.12)]" : "text-[#9aa39a] hover:bg-white/4 hover:text-[#ece8df]"
+                }`}
+              >
+                <Icon size={16} aria-hidden />
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
         <button
-          className="px-5 pb-6 text-sm text-white/70"
+          className="m-3 mb-5 flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm text-[#9aa39a] hover:bg-white/5 hover:text-[#ece8df]"
           onClick={async () => {
             await api.logout().catch(() => undefined);
             clearToken();
             router.replace("/login");
           }}
         >
+          <LogOut size={16} aria-hidden />
           Sign out
         </button>
       </aside>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8">{children}</main>
     </div>
   );
 }

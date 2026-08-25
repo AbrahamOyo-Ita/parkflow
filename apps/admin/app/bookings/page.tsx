@@ -22,8 +22,8 @@ export default function BookingsPage() {
     <Shell>
       <h1 className="text-3xl font-semibold">Bookings</h1>
       <div className="mt-4 flex flex-wrap gap-2">
-        <input className="rounded-lg border border-[var(--border)] px-3 py-2" placeholder="Booking, plate, email" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="rounded-lg border border-[var(--border)] px-3 py-2" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <input className="rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2" placeholder="Booking, plate, email" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {["CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED"].map((s) => (
             <option key={s}>{s}</option>

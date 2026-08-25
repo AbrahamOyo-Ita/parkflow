@@ -7,10 +7,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 const tones: Record<string, string> = {
-  AVAILABLE: "bg-[#e8f6ee] text-[#1f7a54]",
-  OCCUPIED: "bg-[#fde8e6] text-[#b42318]",
-  RESERVED: "bg-[#fff4d6] text-[#8a5b00]",
-  OUT_OF_SERVICE: "bg-[#eee] text-[#555]",
+  AVAILABLE: "bg-[#143028] text-[#9ddec0]",
+  OCCUPIED: "bg-[#3a1e1c] text-[#f0b4ab]",
+  RESERVED: "bg-[#3a2e14] text-[#e8c98a]",
+  OUT_OF_SERVICE: "bg-[#1d2124] text-[#8a9088]",
 };
 
 export default function OccupancyPage() {
@@ -33,7 +33,7 @@ export default function OccupancyPage() {
   return (
     <Shell>
       <h1 className="text-3xl font-semibold">Live occupancy</h1>
-      <select className="mt-3 rounded-lg border border-[var(--border)] px-3 py-2" value={selected} onChange={(e) => setFacilityId(e.target.value)}>
+      <select className="mt-3 rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2" value={selected} onChange={(e) => setFacilityId(e.target.value)}>
         {dash.data?.facilities.map((f) => (
           <option key={f.id} value={f.id}>
             {f.name}

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/lib/providers";
 
 const plus = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-plus" });
-export const metadata: Metadata = { title: "ParkFlow Operator", description: "Parking operations portal" };
+const display = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+
+export const metadata: Metadata = { title: "ParkFlow Command", description: "Istanbul parking operations" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${plus.variable} antialiased`} suppressHydrationWarning>
+      <body className={`${plus.variable} ${display.variable} antialiased`} suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>
