@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import { useEffect, useState } from "react";
 import {
@@ -30,13 +30,11 @@ const links = [
 ];
 
 function go(href: string) {
-  // Full document navigation — avoids Next.js client router fetch failures in preview.
   window.location.assign(href);
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const router = useRouter();
   const [ok, setOk] = useState(false);
   useEffect(() => {
     if (!getToken()) {
@@ -44,7 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       return;
     }
     setOk(true);
-  }, [router]);
+  }, []);
   if (!ok) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-[var(--muted)]">

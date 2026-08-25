@@ -3,13 +3,12 @@
 import { useForm } from "react-hook-form";
 import { api, setToken } from "@/lib/api";
 import { Button } from "@/components/ui";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function Login() {
   const { register, handleSubmit } = useForm({ defaultValues: { email: "operator@smartparking.demo", password: "ParkFlow!2026" } });
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const [loading, setLoading] = useState(false);
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c4a574] to-transparent" />
@@ -20,6 +19,8 @@ export default function Login() {
         <form
           className="mt-10 space-y-3"
           onSubmit={handleSubmit(async (v) => {
+            setLoading(true);
+            setError(null);
             try {
               const r = await api.login(v.email, v.password);
               if (!["OPERATOR", "ADMIN", "SUPPORT"].includes(r.user.role)) {
@@ -27,9 +28,11 @@ export default function Login() {
                 return;
               }
               setToken(r.accessToken);
-              router.push("/");
+              window.location.assign("/");
             } catch (e) {
               setError(e instanceof Error ? e.message : "Login failed");
+            } finally {
+              setLoading(false);
             }
           })}
         >
@@ -42,8 +45,8 @@ export default function Login() {
             <input type="password" className="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[#101418] px-4 py-3 text-sm text-[#ece8df]" {...register("password")} />
           </label>
           {error && <p className="text-sm text-[#d9897a]">{error}</p>}
-          <Button type="submit" className="mt-2 w-full py-3">
-            Enter command
+          <Button type="submit" className="mt-2 w-full py-3" disabled={loading}>
+            {loading ? "Signing in…" : "Enter command"}
           </Button>
         </form>
         <p className="mt-6 text-xs text-[var(--muted)]">operator@smartparking.demo · ParkFlow!2026</p>
