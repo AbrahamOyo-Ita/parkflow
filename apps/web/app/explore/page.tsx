@@ -42,6 +42,16 @@ export default function ExplorePage() {
       <header className="mb-6">
         <p className="text-sm text-[var(--muted)]">Current area · Taksim, Istanbul (demo origin)</p>
         <h2 className="text-3xl font-semibold">Where are you going?</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Type Taksim, open the recommended site, Reserve parking.{" "}
+          <a href="/" className="font-semibold text-primary">
+            Full how-to
+          </a>
+          {" · "}
+          <a href="/m" className="font-semibold text-primary">
+            Phone preview
+          </a>
+        </p>
         <form className="mt-4 flex flex-col gap-3 md:flex-row" onSubmit={(e) => e.preventDefault()}>
           <Input aria-label="Search parking" placeholder="Where are you going?" value={q} onChange={(e) => setQ(e.target.value)} />
           <Button type="button" variant="outline" onClick={() => setAvailableNow((v) => !v)}>

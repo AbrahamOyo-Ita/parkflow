@@ -4,11 +4,9 @@ import { Shell } from "@/components/shell";
 import { OccupancyRing } from "@/components/occupancy-ring";
 import { api } from "@/lib/api";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { io } from "socket.io-client";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import Link from "next/link";
 
 type Dash = {
   totalCapacity: number;
@@ -69,13 +67,14 @@ function IstanbulClock() {
 }
 
 export default function Dashboard() {
-  const qc = useQueryClient();
   const dash = useQuery({
     queryKey: ["operator", "dashboard"],
+    refetchInterval: 4000,
     queryFn: () => api.operatorDashboard() as Promise<Dash>,
   });
   const sites = useQuery({
     queryKey: ["parking", "list"],
+    refetchInterval: 4000,
     queryFn: () => api.facilities() as Promise<Site[]>,
   });
   const analytics = useQuery({
@@ -86,21 +85,6 @@ export default function Dashboard() {
     queryKey: ["operator", "bookings", "dash"],
     queryFn: () => api.operatorBookings("") as Promise<BookingRow[]>,
   });
-
-  useEffect(() => {
-    const socket = io(`${process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:43120"}/realtime`, { transports: ["websocket"] });
-    const refresh = () => {
-      qc.invalidateQueries({ queryKey: ["operator"] });
-      qc.invalidateQueries({ queryKey: ["parking"] });
-    };
-    socket.on("occupancy.changed", refresh);
-    socket.on("booking.created", refresh);
-    socket.on("booking.checked_in", refresh);
-    socket.on("booking.checked_out", refresh);
-    return () => {
-      socket.close();
-    };
-  }, [qc]);
 
   const chart = useMemo(
     () =>
@@ -138,7 +122,23 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {!d && (
+      <aside className="mt-6 rounded-[24px] border border-[#c4a574]/30 bg-[#16120e] p-5 text-sm leading-relaxed text-[#d5d1c8]">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#c4a574]">How to use this portal</p>
+        <ol className="mt-3 list-decimal space-y-2 pl-5">
+          <li>This screen is the <strong>operator command center</strong> — occupancy, revenue, and Istanbul sites.</li>
+          <li>Open a second tab with the <strong>driver app</strong>, sign in as driver@smartparking.demo / ParkFlow!2026, reserve Taksim.</li>
+          <li>Come back here: new reservations appear under Latest movements (refreshes every 4 seconds).</li>
+          <li>Use the left menu: Live floor (space grid + LED), Hardware (barrier/LED simulator), Demo desk (reset data).</li>
+        </ol>
+      </aside>
+
+      {dash.isError && (
+        <p className="mt-4 rounded-2xl border border-[#d9897a]/40 bg-[#3a1e1c] p-4 text-sm text-[#f0b4ab]">
+          Could not load live data. Refresh the page. If this preview was open overnight, sign in again on /login.
+        </p>
+      )}
+
+      {!d && !dash.isError && (
         <div className="mt-8 grid animate-pulse gap-4 lg:grid-cols-12">
           <div className="h-80 rounded-[28px] bg-white/5 lg:col-span-5" />
           <div className="h-80 rounded-[28px] bg-white/5 lg:col-span-7" />
@@ -194,9 +194,9 @@ export default function Dashboard() {
               <article className="rounded-[28px] border border-[var(--border)] bg-[#101418] p-6 sm:col-span-2">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">Hardware mesh</p>
-                  <Link href="/devices" className="text-xs text-[#c4a574] hover:underline">
+                  <a href="/devices" className="text-xs text-[#c4a574] hover:underline">
                     Open simulator
-                  </Link>
+                  </a>
                 </div>
                 <div className="mt-4 flex items-end justify-between gap-4">
                   <p className="font-display text-4xl tabular">
@@ -220,13 +220,13 @@ export default function Dashboard() {
           <section className="mt-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-medium tracking-tight">Sites in frame</h2>
-              <Link href="/occupancy" className="text-xs text-[#c4a574] hover:underline">
+              <a href="/occupancy" className="text-xs text-[#c4a574] hover:underline">
                 Floor view
-              </Link>
+              </a>
             </div>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
               {(sites.data ?? []).map((site) => (
-                <Link
+                <a
                   key={site.id}
                   href="/occupancy"
                   className="group rounded-[22px] border border-[var(--border)] bg-[#101418] p-4 transition hover:border-[#c4a574]/40 hover:bg-[#16120e]"
@@ -248,7 +248,7 @@ export default function Dashboard() {
                     <div className="h-full rounded-full bg-gradient-to-r from-[#8fbfb6] to-[#c4a574]" style={{ width: `${site.occupancyPercent}%` }} />
                   </div>
                   <p className="mt-2 text-xs text-[var(--muted)]">{site.occupancyPercent}% occupied · from {formatMoney(site.baseHourlyRate)}/hr</p>
-                </Link>
+                </a>
               ))}
             </div>
           </section>
@@ -294,9 +294,9 @@ export default function Dashboard() {
               <article className="rounded-[28px] border border-[var(--border)] bg-[#101418] p-5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-medium">Latest movements</h2>
-                  <Link href="/bookings" className="text-xs text-[#c4a574] hover:underline">
+                  <a href="/bookings" className="text-xs text-[#c4a574] hover:underline">
                     Ledger
-                  </Link>
+                  </a>
                 </div>
                 <ul className="mt-3 space-y-3">
                   {recent.length === 0 && <li className="text-sm text-[var(--muted)]">No reservations in this window.</li>}

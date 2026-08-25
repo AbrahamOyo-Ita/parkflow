@@ -40,6 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className={`flex flex-col items-center gap-1 px-3 py-3 text-xs md:flex-row md:rounded-lg md:text-sm ${active ? "text-primary font-semibold" : "text-[var(--muted)]"}`}
               >
                 <Icon size={18} aria-hidden />

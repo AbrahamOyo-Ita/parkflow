@@ -47,6 +47,11 @@ export default function Login() {
           </Button>
         </form>
         <p className="mt-6 text-xs text-[var(--muted)]">operator@smartparking.demo · ParkFlow!2026</p>
+        <ol className="mt-8 list-decimal space-y-2 pl-5 text-sm text-[var(--muted)]">
+          <li>Sign in on this page to open the dark Command dashboard.</li>
+          <li>Left menu: Command, Live floor, Reservations, Hardware, Demo desk.</li>
+          <li>In another tab, use the driver app (port 43123) as driver@smartparking.demo to create a booking, then return here.</li>
+        </ol>
       </div>
     </main>
   );

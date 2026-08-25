@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import { useEffect, useState } from "react";
@@ -61,7 +60,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
             const Icon = item.icon;
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
@@ -71,7 +70,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icon size={16} aria-hidden />
                 {item.label}
-              </Link>
+              </a>
             );
           })}
         </nav>

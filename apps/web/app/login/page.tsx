@@ -52,6 +52,16 @@ export default function LoginPage() {
           No account? <Link href="/register" className="font-semibold text-primary">Create one</Link>
         </p>
         <p className="mt-3 text-xs text-[var(--muted)]">Demo driver: driver@smartparking.demo / ParkFlow!2026</p>
+        <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
+          After sign-in: search Taksim → open Taksim Smart Park → Reserve parking → confirm payment → Simulate arrival. Need the full walkthrough?{" "}
+          <Link href="/" className="font-semibold text-primary">
+            How to use ParkFlow
+          </Link>
+          {" · "}
+          <Link href="/m" className="font-semibold text-primary">
+            Phone preview
+          </Link>
+        </p>
       </Card>
     </main>
   );

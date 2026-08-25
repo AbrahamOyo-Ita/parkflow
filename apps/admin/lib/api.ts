@@ -13,6 +13,6 @@ export function setToken(token: string) {
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
-export const api = createApiClient(process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:43120", {
+export const api = createApiClient("", {
   getAccessToken: () => getToken(),
 });

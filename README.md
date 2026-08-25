@@ -6,6 +6,17 @@ ParkFlow lets drivers discover demonstration parking sites, see live availabilit
 
 This repository is a **demonstration**. Named sites (Taksim Smart Park, Beşiktaş Central Parking, and others) are fictional seed data, not live commercial facilities.
 
+## How to use the demo
+
+Password for every seeded account: `ParkFlow!2026`
+
+1. **Driver website** (port 43123) — start at `/` for the walkthrough, or `/login` as `driver@smartparking.demo`. Search Taksim → open Taksim Smart Park → Reserve → Visa 4242 → Simulate arrival / exit.
+2. **Operator website** (port 43124) — `/login` as `operator@smartparking.demo`. You should see the dark **Istanbul command** dashboard. Menu: Live floor, Reservations, Hardware, Demo desk.
+3. **Phone UI** — open `/m` on the driver site (phone frame). The real Expo app: `pnpm --filter @parkflow/mobile dev` then Expo Go.
+
+The browser talks to the API through the same website origin (`/api/v1/...`) so previews work without calling `127.0.0.1:43120` directly.
+
+
 ## Architecture
 
 pnpm + Turborepo modular monolith:
