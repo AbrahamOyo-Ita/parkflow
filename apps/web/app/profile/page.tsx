@@ -1,7 +1,8 @@
 "use client";
 
 import { AppShell } from "@/components/app-shell";
-import { Button, Card, Input } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
+import { TextField } from "@/components/fields";
 import { api, clearToken } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -60,8 +61,8 @@ export default function ProfilePage() {
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex gap-2">
-          <Input aria-label="License plate" value={plate} onChange={(e) => setPlate(e.target.value)} />
+        <div className="mt-3 flex items-end gap-2">
+          <TextField className="flex-1" tone="light" label="License plate" aria-label="License plate" value={plate} onChange={setPlate} />
           <Button onClick={() => add.mutate()} disabled={add.isPending}>
             Add
           </Button>

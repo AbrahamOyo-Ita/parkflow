@@ -1,10 +1,39 @@
 export type TokenStore = {
   getAccessToken: () => string | null | Promise<string | null>;
+  getRefreshToken?: () => string | null | Promise<string | null>;
   setTokens?: (access: string, refresh: string) => void | Promise<void>;
+  clearTokens?: () => void | Promise<void>;
+  onUnauthorized?: () => void;
 };
 
 export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders?: () => Record<string, string>) {
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let refreshPromise: Promise<boolean> | null = null;
+
+  async function tryRefresh(): Promise<boolean> {
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
+      try {
+        const refreshToken = (await store.getRefreshToken?.()) ?? null;
+        const res = await fetch(`${baseUrl}/api/v1/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as { accessToken: string; refreshToken: string };
+        await store.setTokens?.(data.accessToken, data.refreshToken);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
+  async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
     const token = await store.getAccessToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -14,6 +43,12 @@ export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${baseUrl}${path}`, { ...init, headers, credentials: "include" });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && !retried && !path.includes("/auth/login") && !path.includes("/auth/refresh")) {
+      const ok = await tryRefresh();
+      if (ok) return request<T>(path, init, true);
+      await store.clearTokens?.();
+      store.onUnauthorized?.();
+    }
     if (!res.ok) {
       const message = data?.error?.message ?? `Request failed (${res.status})`;
       const err = new Error(message) as Error & { code?: string; status?: number };
@@ -31,7 +66,9 @@ export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders
         method: "POST",
         body: JSON.stringify({ email, password }),
       }),
-    register: (body: object) => request("/api/v1/auth/register", { method: "POST", body: JSON.stringify(body) }),
+    register: (body: object) =>
+      request<{ accessToken: string; refreshToken: string }>("/api/v1/auth/register", { method: "POST", body: JSON.stringify(body) }),
+    refresh: () => request<{ accessToken: string; refreshToken: string }>("/api/v1/auth/refresh", { method: "POST", body: "{}" }),
     me: () => request("/api/v1/auth/me"),
     logout: () => request("/api/v1/auth/logout", { method: "POST" }),
     facilities: (query = "") => request(`/api/v1/parking/facilities${query}`),

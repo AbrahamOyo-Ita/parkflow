@@ -36,20 +36,39 @@ function go(href: string) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [ok, setOk] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   useEffect(() => {
-    if (!getToken()) {
-      window.location.assign("/login");
-      return;
-    }
-    setOk(true);
+    let cancelled = false;
+    (async () => {
+      if (!getToken()) {
+        window.location.assign("/login");
+        return;
+      }
+      try {
+        await api.me();
+        if (!cancelled) setOk(true);
+      } catch {
+        clearToken();
+        if (!cancelled) {
+          setAuthError("Session expired. Redirecting to sign in…");
+          window.location.assign("/login");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
   if (!ok) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-[var(--muted)]">
-        Opening command center…
+      <div className="flex min-h-screen flex-col items-center justify-center gap-2 text-sm text-[var(--muted)]">
+        <p>{authError ?? "Opening command center…"}</p>
       </div>
     );
   }
+
   return (
     <div className="min-h-screen md:pl-[248px]">
       <aside className="border-b border-[var(--border)] bg-[#0b0e10]/90 backdrop-blur-xl md:fixed md:inset-y-0 md:left-0 md:flex md:w-[248px] md:flex-col md:border-b-0 md:border-r">

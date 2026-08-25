@@ -1,18 +1,17 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { api, setToken } from "@/lib/api";
-import { Button, Card, Input } from "@/components/ui";
-import { useRouter } from "next/navigation";
+import { api, setTokens } from "@/lib/api";
+import { Button, Card } from "@/components/ui";
+import { TextField } from "@/components/fields";
 import { useState } from "react";
 
 export default function RegisterPage() {
-  const { register, handleSubmit } = useForm({
-    defaultValues: { firstName: "", lastName: "", email: "", password: "" },
-  });
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
@@ -20,24 +19,36 @@ export default function RegisterPage() {
       <Card className="mt-6">
         <form
           className="space-y-3"
-          onSubmit={handleSubmit(async (values) => {
+          onSubmit={async (e) => {
+            e.preventDefault();
             setLoading(true);
             setError(null);
             try {
-              const result = (await api.register(values)) as { accessToken: string };
-              setToken(result.accessToken);
-              router.push("/explore");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Registration failed");
+              const result = (await api.register({ firstName, lastName, email, password })) as {
+                accessToken: string;
+                refreshToken: string;
+              };
+              setTokens(result.accessToken, result.refreshToken);
+              window.location.assign("/explore");
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Registration failed");
             } finally {
               setLoading(false);
             }
-          })}
+          }}
         >
-          <Input placeholder="First name" {...register("firstName", { required: true })} />
-          <Input placeholder="Last name" {...register("lastName", { required: true })} />
-          <Input type="email" placeholder="Email" {...register("email", { required: true })} />
-          <Input type="password" placeholder="Password (10+ chars, mixed)" {...register("password", { required: true })} />
+          <TextField label="First name" tone="light" value={firstName} onChange={setFirstName} autoComplete="given-name" />
+          <TextField label="Last name" tone="light" value={lastName} onChange={setLastName} autoComplete="family-name" />
+          <TextField label="Email" tone="light" type="email" value={email} onChange={setEmail} autoComplete="email" />
+          <TextField
+            label="Password"
+            tone="light"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            placeholder="10+ chars, mixed"
+          />
           {error && <p className="text-sm text-[#b42318]">{error}</p>}
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? "Creating…" : "Register"}

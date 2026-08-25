@@ -1,17 +1,16 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { api, setToken } from "@/lib/api";
-import { Button, Card, Input } from "@/components/ui";
-import { useRouter } from "next/navigation";
+import { api, setTokens } from "@/lib/api";
+import { Button, Card } from "@/components/ui";
+import { TextField } from "@/components/fields";
 import { useState } from "react";
 import Link from "next/link";
 
 export default function LoginPage() {
-  const { register, handleSubmit } = useForm({ defaultValues: { email: "driver@smartparking.demo", password: "ParkFlow!2026" } });
+  const [email, setEmail] = useState("driver@smartparking.demo");
+  const [password, setPassword] = useState("ParkFlow!2026");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
@@ -21,35 +20,33 @@ export default function LoginPage() {
       <Card className="mt-8">
         <form
           className="space-y-4"
-          onSubmit={handleSubmit(async (values) => {
+          onSubmit={async (e) => {
+            e.preventDefault();
             setLoading(true);
             setError(null);
             try {
-              const result = await api.login(values.email, values.password);
-              setToken(result.accessToken);
-              router.push("/explore");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Sign in failed");
+              const result = await api.login(email, password);
+              setTokens(result.accessToken, result.refreshToken);
+              window.location.assign("/explore");
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Sign in failed");
             } finally {
               setLoading(false);
             }
-          })}
+          }}
         >
-          <label className="block text-sm font-medium">
-            Email
-            <Input type="email" className="mt-1" {...register("email", { required: true })} />
-          </label>
-          <label className="block text-sm font-medium">
-            Password
-            <Input type="password" className="mt-1" {...register("password", { required: true })} />
-          </label>
+          <TextField label="Email" tone="light" type="email" autoComplete="username" value={email} onChange={setEmail} />
+          <TextField label="Password" tone="light" type="password" autoComplete="current-password" value={password} onChange={setPassword} />
           {error && <p className="text-sm text-[#b42318]">{error}</p>}
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? "Signing in…" : "Sign in"}
           </Button>
         </form>
         <p className="mt-4 text-sm text-[var(--muted)]">
-          No account? <Link href="/register" className="font-semibold text-primary">Create one</Link>
+          No account?{" "}
+          <Link href="/register" className="font-semibold text-primary">
+            Create one
+          </Link>
         </p>
         <p className="mt-3 text-xs text-[var(--muted)]">Demo driver: driver@smartparking.demo / ParkFlow!2026</p>
         <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">

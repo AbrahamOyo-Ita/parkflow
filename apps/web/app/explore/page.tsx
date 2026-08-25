@@ -3,7 +3,8 @@
 import { AppShell } from "@/components/app-shell";
 import { ParkingCard, type FacilityCardData } from "@/components/parking-card";
 import { ParkingMapDynamic } from "@/components/parking-map-dynamic";
-import { Button, ErrorState, Input, Skeleton } from "@/components/ui";
+import { Button, ErrorState, Skeleton } from "@/components/ui";
+import { TextField } from "@/components/fields";
 import { api, parkingKeys } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -52,8 +53,15 @@ export default function ExplorePage() {
             Phone preview
           </a>
         </p>
-        <form className="mt-4 flex flex-col gap-3 md:flex-row" onSubmit={(e) => e.preventDefault()}>
-          <Input aria-label="Search parking" placeholder="Where are you going?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <form className="mt-4 flex flex-col gap-3 md:flex-row md:items-end" onSubmit={(e) => e.preventDefault()}>
+          <TextField
+            className="flex-1"
+            tone="light"
+            aria-label="Search parking"
+            placeholder="Where are you going?"
+            value={q}
+            onChange={setQ}
+          />
           <Button type="button" variant="outline" onClick={() => setAvailableNow((v) => !v)}>
             {availableNow ? "Available now ✓" : "Available now"}
           </Button>

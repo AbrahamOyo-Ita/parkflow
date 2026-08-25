@@ -40,14 +40,24 @@ export class AuthService {
 
   async refresh(token?: string) {
     if (!token) throw new UnauthorizedException();
-    const payload = await this.jwt.verifyAsync<{ sub: string }>(token, {
-      secret: process.env.JWT_REFRESH_SECRET ?? "parkflow-poc-refresh-secret-change-me",
-    });
+    let payload: { sub: string };
+    try {
+      payload = await this.jwt.verifyAsync<{ sub: string }>(token, {
+        secret: process.env.JWT_REFRESH_SECRET ?? "parkflow-poc-refresh-secret-change-me",
+      });
+    } catch {
+      throw new UnauthorizedException();
+    }
     const stored = await this.prisma.refreshToken.findFirst({
-      where: { userId: payload.sub, expiresAt: { gt: new Date() } },
+      where: {
+        userId: payload.sub,
+        tokenHash: token.slice(-24),
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { createdAt: "desc" },
     });
     if (!stored) throw new UnauthorizedException();
+    await this.prisma.refreshToken.delete({ where: { id: stored.id } }).catch(() => undefined);
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: payload.sub } });
     return this.issue(user.id, user.role, this.safe(user));
   }
@@ -63,7 +73,7 @@ export class AuthService {
   private async issue(userId: string, role: string, user: Record<string, unknown>) {
     const accessToken = await this.jwt.signAsync(
       { sub: userId, role },
-      { secret: process.env.JWT_ACCESS_SECRET ?? "parkflow-poc-access-secret-change-me", expiresIn: "15m" },
+      { secret: process.env.JWT_ACCESS_SECRET ?? "parkflow-poc-access-secret-change-me", expiresIn: "8h" },
     );
     const refreshToken = await this.jwt.signAsync(
       { sub: userId, role },

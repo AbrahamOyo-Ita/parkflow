@@ -49,7 +49,7 @@ export class AuthController {
 
   private setCookies(res: Response, access: string, refresh: string) {
     const secure = process.env.COOKIE_SECURE === "true";
-    res.cookie("access_token", access, { httpOnly: true, sameSite: "lax", secure, maxAge: 15 * 60 * 1000 });
+    res.cookie("access_token", access, { httpOnly: true, sameSite: "lax", secure, maxAge: 8 * 60 * 60 * 1000 });
     res.cookie("refresh_token", refresh, { httpOnly: true, sameSite: "lax", secure, maxAge: 7 * 24 * 60 * 60 * 1000 });
   }
 }

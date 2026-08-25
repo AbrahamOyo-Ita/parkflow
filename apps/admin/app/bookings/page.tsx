@@ -2,6 +2,7 @@
 
 import { Shell } from "@/components/shell";
 import { Card } from "@/components/ui";
+import { SelectField, TextField } from "@/components/fields";
 import { api } from "@/lib/api";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
@@ -20,21 +21,29 @@ export default function BookingsPage() {
   });
   return (
     <Shell>
-      <h1 className="text-3xl font-semibold">Bookings</h1>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <input className="rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2" placeholder="Booking, plate, email" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {["CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED"].map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+      <h1 className="font-display text-4xl">Reservations</h1>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <TextField className="min-w-[220px] flex-1" tone="dark" placeholder="Booking, plate, email" value={q} onChange={setQ} />
+        <SelectField
+          className="min-w-[180px]"
+          tone="dark"
+          value={status}
+          onChange={setStatus}
+          placeholder="All statuses"
+          options={[
+            { value: "", label: "All statuses" },
+            { value: "CONFIRMED", label: "Confirmed" },
+            { value: "ACTIVE", label: "Active" },
+            { value: "COMPLETED", label: "Completed" },
+            { value: "CANCELLED", label: "Cancelled" },
+          ]}
+        />
       </div>
-      <div className="mt-4 overflow-x-auto">
+      <div className="mt-4 overflow-x-auto rounded-[22px] border border-[var(--border)] bg-[#101418]">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--border)] text-[var(--muted)]">
-              <th className="py-2">Booking</th>
+              <th className="px-4 py-3">Booking</th>
               <th>Customer</th>
               <th>Plate</th>
               <th>Site</th>
@@ -46,7 +55,7 @@ export default function BookingsPage() {
           <tbody>
             {list.data?.map((b) => (
               <tr key={b.id} className="border-b border-[var(--border)]">
-                <td className="py-2 font-medium">{b.bookingNumber}</td>
+                <td className="px-4 py-3 font-medium">{b.bookingNumber}</td>
                 <td>{b.user.email}</td>
                 <td>{b.vehicle.licensePlate}</td>
                 <td>{b.facility.name}</td>

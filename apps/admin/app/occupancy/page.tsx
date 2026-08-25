@@ -2,6 +2,7 @@
 
 import { Shell } from "@/components/shell";
 import { Card } from "@/components/ui";
+import { SelectField } from "@/components/fields";
 import { api } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -66,28 +67,21 @@ export default function OccupancyPage() {
         Each cell is a parking bay. Green = free, coral = occupied. Click a bay for plate and status. LED signage updates with occupancy.
       </p>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <label className="text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-          Site
-          <select
-            className="mt-2 block min-w-[240px] rounded-2xl border border-[var(--border)] bg-[#101418] px-3 py-2.5 text-sm text-[#ece8df]"
-            value={selected}
-            onChange={(e) => {
-              setFacilityId(e.target.value);
-              setPicked(null);
-            }}
-            disabled={!facilities.length}
-          >
-            {facilities.length === 0 && <option value="">Loading sites…</option>}
-            {facilities.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="mt-6 flex flex-wrap items-end gap-3">
+        <SelectField
+          className="min-w-[260px]"
+          label="Site"
+          tone="dark"
+          value={selected}
+          onChange={(v) => {
+            setFacilityId(v);
+            setPicked(null);
+          }}
+          placeholder={facilities.length ? "Choose site" : "Loading sites…"}
+          options={facilities.map((f) => ({ value: f.id, label: f.name }))}
+        />
         {totals.total > 0 && (
-          <div className="flex gap-4 text-sm text-[var(--muted)]">
+          <div className="flex gap-4 pb-2 text-sm text-[var(--muted)]">
             <span>
               Free <strong className="text-[#9ddec0]">{totals.available}</strong>
             </span>

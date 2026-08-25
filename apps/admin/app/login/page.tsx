@@ -1,12 +1,13 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { api, setToken } from "@/lib/api";
+import { api, setTokens } from "@/lib/api";
 import { Button } from "@/components/ui";
+import { TextField } from "@/components/fields";
 import { useState } from "react";
 
 export default function Login() {
-  const { register, handleSubmit } = useForm({ defaultValues: { email: "operator@smartparking.demo", password: "ParkFlow!2026" } });
+  const [email, setEmail] = useState("operator@smartparking.demo");
+  const [password, setPassword] = useState("ParkFlow!2026");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   return (
@@ -18,32 +19,27 @@ export default function Login() {
         <p className="mt-3 text-sm text-[var(--muted)]">Command access for Istanbul demonstration sites.</p>
         <form
           className="mt-10 space-y-3"
-          onSubmit={handleSubmit(async (v) => {
+          onSubmit={async (e) => {
+            e.preventDefault();
             setLoading(true);
             setError(null);
             try {
-              const r = await api.login(v.email, v.password);
+              const r = await api.login(email, password);
               if (!["OPERATOR", "ADMIN", "SUPPORT"].includes(r.user.role)) {
                 setError("This portal is for operators, admins, and support.");
                 return;
               }
-              setToken(r.accessToken);
+              setTokens(r.accessToken, r.refreshToken);
               window.location.assign("/");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Login failed");
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Login failed");
             } finally {
               setLoading(false);
             }
-          })}
+          }}
         >
-          <label className="block text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-            Email
-            <input className="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[#101418] px-4 py-3 text-sm text-[#ece8df]" {...register("email")} />
-          </label>
-          <label className="block text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-            Password
-            <input type="password" className="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[#101418] px-4 py-3 text-sm text-[#ece8df]" {...register("password")} />
-          </label>
+          <TextField label="Email" tone="dark" type="email" autoComplete="username" value={email} onChange={setEmail} />
+          <TextField label="Password" tone="dark" type="password" autoComplete="current-password" value={password} onChange={setPassword} />
           {error && <p className="text-sm text-[#d9897a]">{error}</p>}
           <Button type="submit" className="mt-2 w-full py-3" disabled={loading}>
             {loading ? "Signing in…" : "Enter command"}
