@@ -3,7 +3,6 @@ import { AuthGuard, Roles } from "../auth/auth.guard";
 import { PrismaService } from "../prisma.service";
 
 @Controller("analytics")
-@UseGuards(AuthGuard)
 @Roles("OPERATOR", "ADMIN")
 export class AnalyticsController {
   constructor(private readonly prisma: PrismaService) {}

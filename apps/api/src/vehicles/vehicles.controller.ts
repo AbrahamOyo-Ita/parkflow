@@ -5,7 +5,6 @@ import { PrismaService } from "../prisma.service";
 import { vehicleSchema } from "@parkflow/validation";
 
 @Controller("vehicles")
-@UseGuards(AuthGuard)
 export class VehiclesController {
   constructor(private readonly prisma: PrismaService) {}
 

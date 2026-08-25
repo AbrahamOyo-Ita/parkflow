@@ -3,7 +3,6 @@ import { AuthGuard, Public } from "../auth/auth.guard";
 import { ParkingService } from "./parking.service";
 
 @Controller("parking")
-@UseGuards(AuthGuard)
 export class ParkingController {
   constructor(private readonly parking: ParkingService) {}
 

@@ -3,7 +3,6 @@ import { AuthGuard, Public, Roles } from "../auth/auth.guard";
 import { AiService } from "./ai.service";
 
 @Controller("ai")
-@UseGuards(AuthGuard)
 export class AiController {
   constructor(private readonly ai: AiService) {}
 

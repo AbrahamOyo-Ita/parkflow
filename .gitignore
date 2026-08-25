@@ -11,6 +11,5 @@ playwright-report
 test-results
 .DS_Store
 apps/mobile/.expo
-apps/web/tsconfig.tsbuildinfo
-apps/admin/tsconfig.tsbuildinfo
+*.tsbuildinfo
 node_modules

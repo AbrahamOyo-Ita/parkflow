@@ -6,7 +6,6 @@ import { OperatorService } from "../operator/operator.service";
 import { facilityUpdateSchema } from "@parkflow/validation";
 
 @Controller("admin")
-@UseGuards(AuthGuard)
 @Roles("ADMIN")
 export class AdminController {
   constructor(
@@ -49,7 +48,6 @@ export class AdminController {
 }
 
 @Controller("support")
-@UseGuards(AuthGuard)
 @Roles("SUPPORT", "ADMIN")
 export class SupportController {
   constructor(private readonly prisma: PrismaService) {}

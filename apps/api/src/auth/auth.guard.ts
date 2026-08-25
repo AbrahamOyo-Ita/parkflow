@@ -26,9 +26,10 @@ export type AuthUser = {
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly reflector = new Reflector();
+
   constructor(
     private readonly jwt: JwtService,
-    private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
   ) {}
 

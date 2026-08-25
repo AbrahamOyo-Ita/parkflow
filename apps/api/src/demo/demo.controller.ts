@@ -3,7 +3,6 @@ import { AuthGuard, Roles } from "../auth/auth.guard";
 import { DemoService } from "./demo.service";
 
 @Controller("demo")
-@UseGuards(AuthGuard)
 @Roles("ADMIN")
 export class DemoController {
   constructor(private readonly demo: DemoService) {}

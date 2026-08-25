@@ -3,7 +3,6 @@ import { AuthGuard, Public, Roles } from "../auth/auth.guard";
 import { HardwareService } from "./hardware.service";
 
 @Controller("hardware")
-@UseGuards(AuthGuard)
 export class HardwareController {
   constructor(private readonly hardware: HardwareService) {}
 

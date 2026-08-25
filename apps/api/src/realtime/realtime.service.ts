@@ -1,15 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { Server } from "socket.io";
+import { realtimeBus } from "./realtime.bus";
 
 @Injectable()
 export class RealtimeService {
-  private server?: Server;
-
-  attach(server: Server) {
-    this.server = server;
-  }
-
   emit(event: string, payload: Record<string, unknown>) {
-    this.server?.emit(event, payload);
+    realtimeBus.emit(event, payload);
   }
 }

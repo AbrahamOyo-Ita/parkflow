@@ -1,5 +1,5 @@
+import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -17,7 +17,6 @@ async function bootstrap() {
   });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.setGlobalPrefix("api/v1", { exclude: ["health", "health/ready", "api/docs"] });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   const origins = [process.env.WEB_ORIGIN, process.env.ADMIN_ORIGIN, "http://127.0.0.1:43123", "http://127.0.0.1:43124"].filter(
     Boolean,
   ) as string[];

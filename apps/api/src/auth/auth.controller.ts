@@ -4,7 +4,6 @@ import { AuthGuard, AuthUser, Public } from "./auth.guard";
 import { AuthService } from "./auth.service";
 
 @Controller("auth")
-@UseGuards(AuthGuard)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

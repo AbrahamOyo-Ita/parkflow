@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
-import { Prisma } from "@parkflow/database";
+import { Prisma } from "@prisma/client";
 import { calculatePrice } from "@parkflow/shared";
 import { assertTransition, generateBookingNumber } from "@parkflow/shared";
 import { PrismaService } from "../prisma.service";

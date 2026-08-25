@@ -6,7 +6,6 @@ import { BookingsService } from "../bookings/bookings.service";
 import { HardwareService } from "../hardware/hardware.service";
 
 @Controller("operator")
-@UseGuards(AuthGuard)
 @Roles("OPERATOR", "ADMIN")
 export class OperatorController {
   constructor(

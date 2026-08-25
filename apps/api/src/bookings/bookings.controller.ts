@@ -4,7 +4,6 @@ import { AuthGuard, AuthUser, Roles } from "../auth/auth.guard";
 import { BookingsService } from "./bookings.service";
 
 @Controller("bookings")
-@UseGuards(AuthGuard)
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
@@ -48,7 +47,6 @@ export class BookingsController {
 }
 
 @Controller("pricing")
-@UseGuards(AuthGuard)
 export class PricingController {
   constructor(private readonly bookings: BookingsService) {}
 
