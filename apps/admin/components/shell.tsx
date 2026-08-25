@@ -29,13 +29,21 @@ const links = [
   { href: "/demo", label: "Demo desk", icon: SlidersHorizontal },
 ];
 
+function go(href: string) {
+  // Full document navigation — avoids Next.js client router fetch failures in preview.
+  window.location.assign(href);
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    if (!getToken()) router.replace("/login");
-    else setOk(true);
+    if (!getToken()) {
+      window.location.assign("/login");
+      return;
+    }
+    setOk(true);
   }, [router]);
   if (!ok) {
     return (
@@ -55,31 +63,35 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <p className="font-display mt-3 text-[34px] leading-none text-[#ece8df]">ParkFlow</p>
           <p className="mt-2 text-xs text-[var(--muted)]">Operator command</p>
         </div>
-        <nav className="flex flex-wrap gap-1 px-3 pb-4 md:flex-1 md:flex-col">
+        <nav className="flex flex-wrap gap-1 px-3 pb-4 md:flex-1 md:flex-col" aria-label="Operator sections">
           {links.map((item) => {
             const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
             const Icon = item.icon;
             return (
-              <a
+              <button
                 key={item.href}
-                href={item.href}
+                type="button"
+                onClick={() => go(item.href)}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
-                  active ? "bg-white/8 text-[#ece8df] shadow-[inset_0_0_0_1px_rgba(232,226,214,0.12)]" : "text-[#9aa39a] hover:bg-white/4 hover:text-[#ece8df]"
+                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition ${
+                  active
+                    ? "bg-white/8 text-[#ece8df] shadow-[inset_0_0_0_1px_rgba(232,226,214,0.12)]"
+                    : "text-[#9aa39a] hover:bg-white/4 hover:text-[#ece8df]"
                 }`}
               >
                 <Icon size={16} aria-hidden />
                 {item.label}
-              </a>
+              </button>
             );
           })}
         </nav>
         <button
+          type="button"
           className="m-3 mb-5 flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-sm text-[#9aa39a] hover:bg-white/5 hover:text-[#ece8df]"
           onClick={async () => {
             await api.logout().catch(() => undefined);
             clearToken();
-            router.replace("/login");
+            window.location.assign("/login");
           }}
         >
           <LogOut size={16} aria-hidden />
