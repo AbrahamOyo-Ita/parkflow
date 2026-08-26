@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, Check, ChevronDown } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Eye, EyeOff } from "lucide-react";
 
 export type SelectOption = { value: string; label: string; hint?: string };
 
@@ -69,25 +69,41 @@ export function TextField({
 }) {
   const id = useId();
   const t = tones[tone];
+  const isPassword = type === "password";
+  const [visible, setVisible] = useState(false);
+  const inputType = isPassword ? (visible ? "text" : "password") : type;
   return (
     <div className={className}>
       {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
-      <input
-        id={id}
-        name={name}
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        disabled={disabled}
-        min={min}
-        max={max}
-        step={step}
-        inputMode={inputMode}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-2xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1a6b75]/50 disabled:opacity-50 ${t.trigger}`}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={inputType}
+          value={value}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          min={min}
+          max={max}
+          step={step}
+          inputMode={inputMode}
+          aria-label={ariaLabel}
+          onChange={(e) => onChange(e.target.value)}
+          className={`w-full rounded-2xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1a6b75]/50 disabled:opacity-50 ${isPassword ? "pr-11" : ""} ${t.trigger}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={visible ? "Hide password" : "Show password"}
+            onClick={() => setVisible((v) => !v)}
+            className={`absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 transition hover:opacity-100 ${t.muted} opacity-80`}
+          >
+            {visible ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
