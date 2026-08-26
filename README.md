@@ -2,6 +2,8 @@
 
 Investor-ready proof of concept for a **smart parking platform** aimed at Istanbul first, then Turkey.
 
+**Locale:** money is **Turkish Lira (`TRY` / `₺`)**. The demo city is **Istanbul**; Turkey’s capital is **Ankara** (Istanbul is not the capital).
+
 ParkFlow lets drivers discover demonstration parking sites, see live availability, reserve with a 5-minute hold, pay with a mock card, check in/out, and receive transparent AI recommendations. Operators watch occupancy, bookings, devices, LED signage, and revenue in real time.
 
 This repository is a **demonstration**. Named sites (Taksim Smart Park, Beşiktaş Central Parking, and others) are fictional seed data, not live commercial facilities.
@@ -30,6 +32,10 @@ pnpm + Turborepo modular monolith:
 - `packages/types`, `validation`, `api-client`, `config`
 
 See [docs/architecture.md](docs/architecture.md).
+
+## Deploy
+
+Full steps for VPS, PaaS (Vercel + Railway/Render), Docker/Postgres, TLS, and Expo mobile: **[docs/deployment.md](docs/deployment.md)**.
 
 ## Prerequisites
 
