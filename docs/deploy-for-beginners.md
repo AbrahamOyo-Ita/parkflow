@@ -880,10 +880,40 @@ Print this mentally:
 | CORS / blocked by browser | Origins must match **exactly** (https, no slash) |
 | Map empty / crash | Hard refresh; map needs browser internet to OpenStreetMap |
 | Phone can’t login | `EXPO_PUBLIC_API_URL` still points to localhost |
+| `origin repo clone …` returns **403** | See **Part 1.6** below |
+
+### 1.6 If `origin repo clone` says 403
+
+Your login worked, but Origin refused **git** access to that repo. Do these in order:
+
+1. Confirm you are on the **same Cursor account** that owns  
+   https://cursor.com/codebase/amani-kanu/parkflow  
+   (wrong Google/GitHub login is the #1 cause of 403 after a “successful” `origin auth login`).
+
+2. Upgrade and re-login:
+
+```bash
+origin update
+origin auth logout
+origin auth login
+origin auth status
+```
+
+3. Try an explicit git clone (note the `/git/` in the URL):
+
+```bash
+git clone https://origin.cursor.com/git/amani-kanu/parkflow.git
+```
+
+4. If that still 403s, open the codebase page → check **Settings / Access / Collaborators** and make sure your user can read the private repo. Visibility is Private by default.
+
+5. Fallback: on https://cursor.com/codebase/amani-kanu/parkflow use **Download / Open in Cursor** if shown, or ask the repo owner to invite your Cursor account.
+
+6. Origin CLI docs: https://cursor.com/docs/origin/cli
 
 ---
 
-## Part 17 — Security reminder (even for demos)
+## More technical reference
 
 Before showing investors on a public URL:
 
