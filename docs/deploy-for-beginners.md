@@ -913,7 +913,7 @@ git clone https://origin.cursor.com/git/amani-kanu/parkflow.git
 
 ---
 
-## More technical reference
+## Part 17 — Security reminder (even for demos)
 
 Before showing investors on a public URL:
 
