@@ -35,7 +35,32 @@ See [docs/architecture.md](docs/architecture.md).
 
 ## Deploy
 
-Full steps for VPS, PaaS (Vercel + Railway/Render), Docker/Postgres, TLS, and Expo mobile: **[docs/deployment.md](docs/deployment.md)**.
+**Start here if you want click-by-click instructions** (accounts, Neon, Railway, Vercel, Expo, local Docker):  
+**[docs/deploy-for-beginners.md](docs/deploy-for-beginners.md)**
+
+Shorter technical reference: [docs/deployment.md](docs/deployment.md).
+
+Private codebase: https://cursor.com/codebase/amani-kanu/parkflow
+
+```bash
+# Install the Origin CLI
+curl -fsSL https://downloads.cursor.com/origin/install.sh | sh
+
+# Sign in (also sets up git credentials)
+origin auth login
+
+# Clone the repository
+origin repo clone amani-kanu/parkflow
+```
+
+If `origin` is not found after install:
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Origin CLI docs: https://cursor.com/docs/origin/cli
 
 ## Prerequisites
 

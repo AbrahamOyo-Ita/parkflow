@@ -1,5 +1,8 @@
 # ParkFlow deployment guide
 
+> **Want the “do this, then click that” version?**  
+> Use **[deploy-for-beginners.md](./deploy-for-beginners.md)** first. This file is the shorter technical reference.
+
 This document covers how to deploy **all** ParkFlow surfaces:
 
 | Surface | App | Default local port |
