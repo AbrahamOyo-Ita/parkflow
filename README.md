@@ -38,6 +38,8 @@ See [docs/architecture.md](docs/architecture.md).
 **Start here if you want click-by-click instructions** (accounts, Neon, Railway, Vercel, Expo, local Docker):  
 **[docs/deploy-for-beginners.md](docs/deploy-for-beginners.md)**
 
+**Neon Postgres (no Docker):** [docs/neon.md](docs/neon.md) — project `parkflow` uses pooled `DATABASE_URL` + direct `DATABASE_URL_UNPOOLED` for Prisma migrations.
+
 Shorter technical reference: [docs/deployment.md](docs/deployment.md).
 
 Private codebase: https://cursor.com/codebase/amani-kanu/parkflow
