@@ -12,6 +12,7 @@
   "dependencies": {
     "@parkflow/api-client": "workspace:*",
     "@parkflow/config": "workspace:*",
+    "@parkflow/demo-api": "workspace:*",
     "@parkflow/types": "workspace:*",
     "@parkflow/validation": "workspace:*",
     "@tanstack/react-query": "^5.76.1",

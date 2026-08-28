@@ -29,18 +29,22 @@ pnpm + Turborepo modular monolith:
 - `apps/mobile` — Expo (React Native) driver app
 - `packages/database` — Prisma / PostgreSQL
 - `packages/shared` — pricing, forecast, ranking, booking state machine
+- `packages/demo-api` — in-memory `/api/v1` used by web/admin when frontend-only
 - `packages/types`, `validation`, `api-client`, `config`
 
 See [docs/architecture.md](docs/architecture.md).
 
-## Deploy
+## Deploy (presentation — frontend only)
 
-**Start here if you want click-by-click instructions** (accounts, Neon, Railway, Vercel, Expo, local Docker):  
-**[docs/deploy-for-beginners.md](docs/deploy-for-beginners.md)**
+**For investor demos, deploy web + admin on Vercel alone.** No Nest, Neon, Railway, or Docker.
 
-**Neon Postgres (no Docker):** [docs/neon.md](docs/neon.md) — project `parkflow` uses pooled `DATABASE_URL` + direct `DATABASE_URL_UNPOOLED` for Prisma migrations.
+→ **[docs/frontend-only.md](docs/frontend-only.md)**
 
-Shorter technical reference: [docs/deployment.md](docs/deployment.md).
+Each Next app serves `/api/v1` with in-memory Istanbul demo data. Same passwords as above.
+
+## Full-stack deploy (optional)
+
+Click-by-click with Neon / Railway / Vercel: [docs/deploy-for-beginners.md](docs/deploy-for-beginners.md) · [docs/neon.md](docs/neon.md) · [docs/deployment.md](docs/deployment.md).
 
 Private codebase: https://cursor.com/codebase/amani-kanu/parkflow
 
@@ -68,8 +72,8 @@ Origin CLI docs: https://cursor.com/docs/origin/cli
 
 - Node.js 22+
 - pnpm 10
-- PostgreSQL 16 (`docker compose up -d` or a local instance)
-- Redis optional (holds use PostgreSQL)
+- For **frontend-only** demo: nothing else
+- For full Nest API: PostgreSQL 16 (`docker compose` or Neon); Redis optional
 
 ## Environment
 
