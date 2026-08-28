@@ -22,6 +22,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://parkflow:parkflow_dev@127.0.0.1:5432/parkflow
+      DATABASE_URL_UNPOOLED: postgresql://parkflow:parkflow_dev@127.0.0.1:5432/parkflow
       JWT_ACCESS_SECRET: ci-access
       JWT_REFRESH_SECRET: ci-refresh
       DEMO_MODE: "true"
