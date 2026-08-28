@@ -391,10 +391,27 @@ function err(status: number, code: string, message: string) {
   return json({ error: { code, message, requestId: "demo" } }, status);
 }
 
+/** Tokens are self-describing so auth works across Vercel serverless instances (no shared session memory). */
+function userIdFromDemoToken(token: string): string | null {
+  const m = token.match(/^demo_(?:access|refresh)_(.+)_(\d+)$/);
+  return m?.[1] ?? null;
+}
+
+function resolveUserId(store: DemoStore, token: string): string | null {
+  if (!token) return null;
+  const fromMemory = store.sessions[token];
+  if (fromMemory) return fromMemory;
+  const fromToken = userIdFromDemoToken(token);
+  if (!fromToken) return null;
+  // Warm this instance so subsequent calls stay fast.
+  store.sessions[token] = fromToken;
+  return fromToken;
+}
+
 function userFromAuth(req: Request, store: DemoStore) {
   const h = req.headers.get("authorization") || "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
-  const userId = store.sessions[token];
+  const userId = resolveUserId(store, token);
   if (!userId) return null;
   return store.users.find((u) => u.id === userId) ?? null;
 }
@@ -470,7 +487,7 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
   }
   if (path === "auth/refresh" && method === "POST") {
     const token = String((body as { refreshToken?: string })?.refreshToken || "");
-    const userId = store.sessions[token];
+    const userId = resolveUserId(store, token);
     const user = store.users.find((u) => u.id === userId);
     if (!user) return err(401, "UNAUTHENTICATED", "Session expired.");
     return json(issue(store, user));
