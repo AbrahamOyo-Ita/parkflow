@@ -421,9 +421,16 @@ function bookingPublic(store: DemoStore, b: Booking) {
   const facility = store.facilities.find((f) => f.id === b.facilityId)!;
   return {
     ...b,
+    expectedEndTime: b.endTime,
     user: { email: user.email, firstName: user.firstName, lastName: user.lastName },
     vehicle: { licensePlate: vehicle.licensePlate, nickname: vehicle.nickname },
-    facility: { id: facility.id, name: facility.name, address: facility.address },
+    facility: {
+      id: facility.id,
+      name: facility.name,
+      address: facility.address,
+      latitude: facility.latitude,
+      longitude: facility.longitude,
+    },
   };
 }
 

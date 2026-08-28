@@ -1,3 +1,4 @@
+// Kept as a direct route handler so frontend-only deployments never require an API origin.
 import { handleDemoApi } from "@parkflow/demo-api";
 import type { NextRequest } from "next/server";
 
