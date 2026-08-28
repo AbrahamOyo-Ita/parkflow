@@ -1,9 +1,11 @@
 # ParkFlow — Super detailed deploy guide (click by click)
 
+> **Presentation shortcut:** skip Neon / Railway / Docker. Deploy only web + admin on Vercel with the built-in demo API — **[frontend-only.md](./frontend-only.md)**.
+
 This guide is written so you can follow it like a recipe.  
 Do **one step at a time**. Do not skip. If something fails, stop and read the “If it breaks” box under that step.
 
-**What you will put on the internet**
+**What you will put on the internet** (full stack — optional)
 
 1. A **database** (Neon) — stores users, parking sites, bookings  
 2. An **API** (Railway) — the brain (`apps/api`)  
