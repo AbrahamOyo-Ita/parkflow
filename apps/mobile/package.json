@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start --port 43125",
-    "typecheck": "echo ok",
+    "typecheck": "tsc --noEmit",
     "lint": "echo ok",
     "test": "echo ok"
   },

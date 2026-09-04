@@ -31,8 +31,20 @@ export default function Book() {
       <Text>Two-hour Smart Price</Text>
       <Text style={{ fontSize: 28, fontWeight: "700", marginVertical: 8 }}>₺{quote.data?.totalAmount ?? "…"}</Text>
       <Text>Base ₺{quote.data?.baseAmount} · demand ₺{quote.data?.dynamicAdjustment} · fee ₺{quote.data?.serviceFee}</Text>
-      <Pressable onPress={() => go.mutate()} style={{ marginTop: 20, backgroundColor: "#0e3a45", padding: 14, borderRadius: 12 }}>
-        <Text style={{ color: "white", textAlign: "center" }}>{go.isPending ? "Confirming…" : "Confirm with Visa 4242"}</Text>
+      <Pressable
+        disabled={go.isPending || me.isLoading || quote.isLoading || !me.data?.vehicles.length}
+        onPress={() => go.mutate()}
+        style={{
+          marginTop: 20,
+          backgroundColor: "#0e3a45",
+          padding: 14,
+          borderRadius: 12,
+          opacity: go.isPending || me.isLoading || quote.isLoading || !me.data?.vehicles.length ? 0.55 : 1,
+        }}
+      >
+        <Text style={{ color: "white", textAlign: "center" }}>
+          {go.isPending ? "Confirming…" : me.isLoading ? "Loading vehicle…" : "Confirm with Visa 4242"}
+        </Text>
       </Pressable>
     </View>
   );

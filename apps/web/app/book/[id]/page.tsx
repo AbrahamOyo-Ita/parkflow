@@ -129,8 +129,8 @@ export default function BookPage() {
             <p className="text-sm text-[var(--muted)]">Calculating price…</p>
           )}
           {error && <p className="mt-3 text-sm text-[#b42318]">{error}</p>}
-          <Button className="mt-6 w-full" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
-            {confirm.isPending ? "Holding space…" : "Confirm reservation"}
+          <Button className="mt-6 w-full" disabled={confirm.isPending || me.isLoading || quote.isLoading || !selected} onClick={() => confirm.mutate()}>
+            {confirm.isPending ? "Holding space…" : me.isLoading ? "Loading vehicle…" : "Confirm reservation"}
           </Button>
           <p className="mt-2 text-xs text-[var(--muted)]">A 5-minute hold protects this space until payment completes.</p>
         </Card>

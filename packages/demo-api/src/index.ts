@@ -416,6 +416,17 @@ function userFromAuth(req: Request, store: DemoStore) {
   return store.users.find((u) => u.id === userId) ?? null;
 }
 
+function requireRole(req: Request, store: DemoStore, roles: Role[]): User | Response {
+  const user = userFromAuth(req, store);
+  if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
+  if (!roles.includes(user.role)) return err(403, "FORBIDDEN", "Insufficient permissions.");
+  return user;
+}
+
+function isResponse(value: User | Response): value is Response {
+  return value instanceof Response;
+}
+
 function issue(store: DemoStore, user: User) {
   const accessToken = `demo_access_${user.id}_${Date.now()}`;
   const refreshToken = `demo_refresh_${user.id}_${Date.now()}`;
@@ -430,6 +441,22 @@ function issue(store: DemoStore, user: User) {
 
 function facilityPublic(f: Facility) {
   return enrichFacility(f);
+}
+
+function demoQuote(f: Facility, durationMinutes: number) {
+  const hours = Math.max(1, durationMinutes / 60);
+  const demandMultiplier = f.available / f.capacity < 0.3 ? 1.25 : 1.05;
+  const baseAmount = Math.round(f.baseHourlyRate * hours);
+  const dynamicAdjustment = Math.round(baseAmount * (demandMultiplier - 1));
+  const serviceFee = 10;
+  return {
+    baseAmount,
+    dynamicAdjustment,
+    serviceFee,
+    totalAmount: baseAmount + dynamicAdjustment + serviceFee,
+    demandMultiplier,
+    label: demandMultiplier > 1.1 ? "High demand" : "Standard",
+  };
 }
 
 function bookingPublic(store: DemoStore, b: Booking) {
@@ -474,10 +501,13 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
   }
   if (path === "auth/register" && method === "POST") {
     const b = body as { email?: string; password?: string; firstName?: string; lastName?: string };
+    const email = String(b.email || "").trim().toLowerCase();
+    if (!email || !String(b.password || "")) return err(400, "VALIDATION_ERROR", "Email and password are required.");
+    if (store.users.some((u) => u.email === email)) return err(409, "EMAIL_IN_USE", "An account already exists for this email.");
     const user: User = {
       id: uid("u"),
-      email: String(b.email || "").toLowerCase(),
-      password: String(b.password || PASSWORD),
+      email,
+      password: String(b.password),
       role: "DRIVER",
       firstName: b.firstName || "New",
       lastName: b.lastName || "Driver",
@@ -537,20 +567,10 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
   if (path === "pricing/quote" && method === "GET") {
     const facilityId = url.searchParams.get("facilityId") || "";
     const durationMinutes = Number(url.searchParams.get("durationMinutes") || 120);
-    const f = store.facilities.find((x) => x.id === facilityId) || store.facilities[0];
-    const hours = Math.max(1, durationMinutes / 60);
-    const demandMultiplier = f.available / f.capacity < 0.3 ? 1.25 : 1.05;
-    const baseAmount = Math.round(f.baseHourlyRate * hours);
-    const dynamicAdjustment = Math.round(baseAmount * (demandMultiplier - 1));
-    const serviceFee = 10;
-    return json({
-      baseAmount,
-      dynamicAdjustment,
-      serviceFee,
-      totalAmount: baseAmount + dynamicAdjustment + serviceFee,
-      demandMultiplier,
-      label: demandMultiplier > 1.1 ? "High demand" : "Standard",
-    });
+    const f = store.facilities.find((x) => x.id === facilityId);
+    if (!f) return err(404, "NOT_FOUND", "Facility not found.");
+    if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return err(400, "VALIDATION_ERROR", "Duration must be greater than zero.");
+    return json(demoQuote(f, durationMinutes));
   }
   if (path === "ai/recommendations" && method === "GET") {
     return json(
@@ -576,6 +596,8 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     });
   }
   if (path === "ai/operator/insights" && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     return json({
       insights: [
         "Taksim occupancy is elevated versus yesterday afternoon.",
@@ -613,6 +635,16 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     const user = userFromAuth(req, store);
     if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const b = body as { facilityId: string; vehicleId: string; startTime: string; durationMinutes: number };
+    const facility = store.facilities.find((f) => f.id === b.facilityId);
+    const vehicle = store.vehicles.find((v) => v.id === b.vehicleId && v.userId === user.id);
+    const start = new Date(b.startTime);
+    if (!facility) return err(404, "NOT_FOUND", "Facility not found.");
+    if (!vehicle) return err(400, "INVALID_VEHICLE", "Select one of your vehicles.");
+    if (!Number.isFinite(b.durationMinutes) || b.durationMinutes <= 0 || Number.isNaN(start.getTime())) {
+      return err(400, "VALIDATION_ERROR", "A valid arrival time and duration are required.");
+    }
+    const activeHolds = store.holds.filter((h) => h.facilityId === facility.id && new Date(h.expiresAt).getTime() > Date.now()).length;
+    if (facility.available - activeHolds <= 0) return err(409, "PARKING_NO_LONGER_AVAILABLE", "This facility no longer has capacity.");
     const hold: Hold = {
       id: uid("h"),
       facilityId: b.facilityId,
@@ -629,11 +661,16 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     const user = userFromAuth(req, store);
     if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const holdId = String((body as { holdId?: string })?.holdId || "");
-    const hold = store.holds.find((h) => h.id === holdId);
+    const holdIndex = store.holds.findIndex((h) => h.id === holdId && h.userId === user.id);
+    const hold = store.holds[holdIndex];
     if (!hold) return err(400, "HOLD_EXPIRED", "Hold not found or expired.");
-    const f = store.facilities.find((x) => x.id === hold.facilityId)!;
-    const hours = Math.max(1, hold.durationMinutes / 60);
-    const baseAmount = Math.round(f.baseHourlyRate * hours);
+    if (new Date(hold.expiresAt).getTime() <= Date.now()) {
+      store.holds.splice(holdIndex, 1);
+      return err(400, "HOLD_EXPIRED", "Hold not found or expired.");
+    }
+    const f = store.facilities.find((x) => x.id === hold.facilityId);
+    if (!f || f.available <= 0) return err(409, "PARKING_NO_LONGER_AVAILABLE", "This facility no longer has capacity.");
+    const quote = demoQuote(f, hold.durationMinutes);
     const booking: Booking = {
       id: uid("b"),
       bookingNumber: `PF-${1000 + store.bookings.length + 1}`,
@@ -644,11 +681,12 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
       startTime: hold.startTime,
       endTime: new Date(new Date(hold.startTime).getTime() + hold.durationMinutes * 60_000).toISOString(),
       durationMinutes: hold.durationMinutes,
-      totalAmount: baseAmount + 25,
-      baseAmount,
-      dynamicAdjustment: 15,
-      serviceFee: 10,
+      totalAmount: quote.totalAmount,
+      baseAmount: quote.baseAmount,
+      dynamicAdjustment: quote.dynamicAdjustment,
+      serviceFee: quote.serviceFee,
     };
+    store.holds.splice(holdIndex, 1);
     store.bookings.unshift(booking);
     if (f.available > 0) f.available -= 1;
     store.spaces[f.id] = buildSpaces(f);
@@ -658,32 +696,54 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
   if (path === "bookings" && method === "GET") {
     const user = userFromAuth(req, store);
     if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
-    return json(store.bookings.filter((b) => b.userId === user.id).map((b) => bookingPublic(store, b)));
+    const bookings = store.bookings.filter((b) => b.userId === user.id).map((b) => bookingPublic(store, b));
+    return json({
+      upcoming: bookings.filter((b) => ["CONFIRMED", "HOLD", "PENDING_PAYMENT"].includes(b.status)),
+      active: bookings.filter((b) => b.status === "ACTIVE"),
+      history: bookings.filter((b) => ["COMPLETED", "CANCELLED", "EXPIRED", "NO_SHOW"].includes(b.status)),
+    });
   }
   if (path.match(/^bookings\/[^/]+$/) && method === "GET") {
+    const user = userFromAuth(req, store);
+    if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const id = path.split("/")[1];
-    const b = store.bookings.find((x) => x.id === id);
+    const b = store.bookings.find((x) => x.id === id && (user.role !== "DRIVER" || x.userId === user.id));
     if (!b) return err(404, "NOT_FOUND", "Booking not found.");
     return json(bookingPublic(store, b));
   }
   if (path.match(/^bookings\/[^/]+\/cancel$/) && method === "POST") {
+    const user = userFromAuth(req, store);
+    if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const id = path.split("/")[1];
-    const b = store.bookings.find((x) => x.id === id);
+    const b = store.bookings.find((x) => x.id === id && (user.role !== "DRIVER" || x.userId === user.id));
     if (!b) return err(404, "NOT_FOUND", "Booking not found.");
+    if (b.status !== "CONFIRMED") return err(409, "INVALID_BOOKING_STATE", "Only confirmed bookings can be cancelled.");
     b.status = "CANCELLED";
+    const f = store.facilities.find((x) => x.id === b.facilityId);
+    if (f) {
+      f.available = Math.min(f.capacity, f.available + 1);
+      store.spaces[f.id] = buildSpaces(f);
+      refreshLed(store, f.id);
+    }
     return json(bookingPublic(store, b));
   }
   if (path.match(/^bookings\/[^/]+\/check-in$/) && method === "POST") {
+    const user = userFromAuth(req, store);
+    if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const id = path.split("/")[1];
-    const b = store.bookings.find((x) => x.id === id);
+    const b = store.bookings.find((x) => x.id === id && (user.role !== "DRIVER" || x.userId === user.id));
     if (!b) return err(404, "NOT_FOUND", "Booking not found.");
+    if (b.status !== "CONFIRMED") return err(409, "INVALID_BOOKING_STATE", "Only confirmed bookings can check in.");
     b.status = "ACTIVE";
     return json(bookingPublic(store, b));
   }
   if (path.match(/^bookings\/[^/]+\/check-out$/) && method === "POST") {
+    const user = userFromAuth(req, store);
+    if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
     const id = path.split("/")[1];
-    const b = store.bookings.find((x) => x.id === id);
+    const b = store.bookings.find((x) => x.id === id && (user.role !== "DRIVER" || x.userId === user.id));
     if (!b) return err(404, "NOT_FOUND", "Booking not found.");
+    if (b.status !== "ACTIVE") return err(409, "INVALID_BOOKING_STATE", "Only active bookings can check out.");
     b.status = "COMPLETED";
     const f = store.facilities.find((x) => x.id === b.facilityId);
     if (f) {
@@ -696,8 +756,8 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
 
   // OPERATOR
   if (path === "operator/dashboard" && method === "GET") {
-    const user = userFromAuth(req, store);
-    if (!user) return err(401, "UNAUTHENTICATED", "Sign in required.");
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const totalCapacity = store.facilities.reduce((s, f) => s + f.capacity, 0);
     const available = store.facilities.reduce((s, f) => s + f.available, 0);
     const occupied = totalCapacity - available;
@@ -709,7 +769,9 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
       activeBookings: store.bookings.filter((b) => b.status === "ACTIVE").length,
       todaysReservations: store.bookings.length,
       todaysRevenue: store.bookings.reduce((s, b) => s + b.totalAmount, 0),
-      cancellationRate: 0.04,
+      cancellationRate: store.bookings.length
+        ? Math.round((store.bookings.filter((b) => b.status === "CANCELLED").length / store.bookings.length) * 100)
+        : 0,
       deviceHealth: { online: store.devices.filter((d) => d.status === "ONLINE").length, total: store.devices.length },
       occupancyVsYesterday: 8,
       revenueVsYesterday: 12,
@@ -722,11 +784,15 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     });
   }
   if (path.match(/^operator\/facilities\/[^/]+\/occupancy$/) && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const id = path.split("/")[2];
     const led = store.devices.find((d) => d.facilityId === id && d.type === "LED_GUIDANCE") || null;
     return json({ led, zones: store.spaces[id] || [] });
   }
   if (path === "operator/bookings" && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const q = (url.searchParams.get("q") || "").toLowerCase();
     const status = url.searchParams.get("status") || "";
     let list = store.bookings.map((b) => bookingPublic(store, b));
@@ -744,14 +810,20 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
 
   // HARDWARE
   if (path === "hardware/devices" && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const facilityId = url.searchParams.get("facilityId") || "";
     return json(store.devices.filter((d) => !facilityId || d.facilityId === facilityId));
   }
   if (path === "hardware/events" && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const facilityId = url.searchParams.get("facilityId") || "";
     return json(store.events.filter((e) => !facilityId || e.facilityId === facilityId));
   }
   if (path === "hardware/simulate" && method === "POST") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const b = body as { command?: string; facilityId?: string; deviceId?: string };
     const facilityId = b.facilityId || "f_taksim";
     if (b.command === "barrier_open" || b.command === "barrier_close") {
@@ -778,6 +850,8 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
 
   // ANALYTICS / ADMIN / DEMO
   if (path === "analytics" && method === "GET") {
+    const access = requireRole(req, store, ["OPERATOR", "ADMIN"]);
+    if (isResponse(access)) return access;
     const now = Date.now();
     return json({
       occupancy: Array.from({ length: 48 }, (_, i) => ({
@@ -795,15 +869,23 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     });
   }
   if (path === "admin/overview" && method === "GET") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     return json({ users: store.users.length, facilities: store.facilities.length, bookings: store.bookings.length });
   }
   if (path === "admin/users" && method === "GET") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     return json(store.users.map(({ password: _p, ...u }) => ({ ...u, status: "ACTIVE", createdAt: new Date().toISOString() })));
   }
   if (path === "admin/facilities" && method === "GET") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     return json(store.facilities);
   }
   if (path.match(/^admin\/facilities\/[^/]+$/) && method === "PATCH") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     const id = path.split("/")[2];
     const f = store.facilities.find((x) => x.id === id);
     if (!f) return err(404, "NOT_FOUND", "Facility not found.");
@@ -812,17 +894,28 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     return json(f);
   }
   if (path === "admin/audit" && method === "GET") {
-    return json([{ id: "a1", action: "DEMO_BOOT", actor: "system", createdAt: new Date().toISOString() }]);
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
+    return json([{ id: "a1", action: "DEMO_BOOT", entity: "DemoStore", entityId: "istanbul-poc", createdAt: new Date().toISOString() }]);
   }
   if (path === "support/search" && method === "GET") {
-    return json({ users: store.users, bookings: store.bookings.map((b) => bookingPublic(store, b)) });
+    const access = requireRole(req, store, ["SUPPORT", "ADMIN"]);
+    if (isResponse(access)) return access;
+    return json({
+      users: store.users.map(({ password: _password, ...user }) => user),
+      bookings: store.bookings.map((b) => bookingPublic(store, b)),
+    });
   }
   if (path === "demo/reset" && method === "POST") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     const g = globalThis as unknown as { __parkflowDemo?: DemoStore };
     g.__parkflowDemo = createInitialStore();
     return json({ ok: true });
   }
   if (path === "demo/occupancy" && method === "POST") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     const b = body as { facilityId?: string; delta?: number };
     const f = store.facilities.find((x) => x.id === b.facilityId) || store.facilities[0];
     f.available = Math.max(0, Math.min(f.capacity, f.available - Number(b.delta || 0)));
@@ -831,6 +924,8 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
     return json(facilityPublic(f));
   }
   if (path === "demo/high-demand" && method === "POST") {
+    const access = requireRole(req, store, ["ADMIN"]);
+    if (isResponse(access)) return access;
     const b = body as { facilityId?: string };
     const f = store.facilities.find((x) => x.id === b.facilityId) || store.facilities[0];
     f.available = Math.max(5, Math.floor(f.capacity * 0.08));

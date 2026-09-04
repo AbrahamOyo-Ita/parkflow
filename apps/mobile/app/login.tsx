@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
-import { api, setToken } from "../lib/api";
+import { api, setTokens } from "../lib/api";
 import { useRouter } from "expo-router";
 
 export default function Login() {
@@ -17,7 +17,7 @@ export default function Login() {
         onPress={async () => {
           try {
             const r = await api.login(email, password);
-            await setToken(r.accessToken);
+            await setTokens(r.accessToken, r.refreshToken);
             router.replace("/(tabs)/explore");
           } catch (e) {
             Alert.alert("Sign in failed", e instanceof Error ? e.message : "Error");
