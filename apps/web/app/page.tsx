@@ -14,6 +14,9 @@ export default function StartPage() {
         There are two websites (driver and operator) plus a phone-sized preview. Password for every demo account is{" "}
         <strong className="text-foreground">{PASSWORD}</strong>.
       </p>
+      <Link href="/login">
+        <Button className="mt-6 w-full py-3 text-base sm:w-auto">Book parking now</Button>
+      </Link>
 
       <ol className="mt-8 space-y-4">
         <li>
@@ -24,7 +27,7 @@ export default function StartPage() {
               Sign in as <code>driver@smartparking.demo</code>. Search Taksim, open Taksim Smart Park, tap Reserve, confirm Visa 4242. Then open the booking and tap Simulate arrival / Simulate exit.
             </p>
             <Link href="/login">
-              <Button className="mt-4">Open driver sign-in</Button>
+              <Button className="mt-4">Sign in and book parking</Button>
             </Link>
           </Card>
         </li>

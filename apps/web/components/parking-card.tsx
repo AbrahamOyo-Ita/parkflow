@@ -63,6 +63,7 @@ export function ParkingCard({ facility }: { facility: FacilityCardData }) {
           {facility.covered ? "Covered" : "Outdoor"} · {facility.evCharging ? "EV charging" : "No EV"} · {facility.open24h ? "24 hours" : "Limited hours"}
         </p>
         {facility.recommended && <p className="mt-2 text-xs font-semibold text-[#1a6b75]">AI recommended for this destination</p>}
+        <span className="mt-4 inline-flex rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white">View &amp; book</span>
       </article>
     </Link>
   );
