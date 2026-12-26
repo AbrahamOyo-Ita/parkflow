@@ -1,6 +1,6 @@
 # Frontend-only deploy (presentation)
 
-ParkFlow **driver** (`apps/web`) and **operator** (`apps/admin`) ship as self-contained Next.js apps. Each includes an in-memory `/api/v1/*` demo API — **no Nest, Neon, Railway, Docker, or database required**.
+ParkFlow **driver** (`apps/web`) and **operator** (`apps/admin`) ship as self-contained **static** Next.js exports. The `/api/v1/*` demo API (`@parkflow/demo-api`) runs **in the browser** — **no Nest, Neon, Railway, Docker, database, or Vercel Functions**. Nothing executes on Vercel's servers, so these projects use no Function invocations or Active CPU and cannot trip the Hobby plan's CPU limit.
 
 ## Demo accounts
 
@@ -46,5 +46,7 @@ Redeploy after pushing. Open the Vercel URLs and log in with the demo accounts a
 
 ## Notes
 
-- Demo data lives in server memory. Cold starts / new instances reset to the Istanbul seed. Use **Demo desk → Reset demo data** on the operator site anytime.
-- To wire a real Nest API again: set `FRONTEND_ONLY=false` and `API_INTERNAL_URL` to that API origin (server-side rewrite).
+- Demo data lives in each visitor's browser (`localStorage`), so it survives reloads but is not shared between people or between the driver and operator sites. Use **Demo desk → Reset demo data** on the operator site anytime.
+- Detail pages use query strings (`/parking?id=…`, `/book?id=…`, `/bookings/view?id=…`) so they can be static. `apps/web/vercel.json` redirects the old `/parking/<id>`-style links.
+- Do not add `app/**/route.ts`, `middleware.ts`, server actions or `force-dynamic` pages to the frontend-only build: they would bring back server-side execution (and `output: "export"` will fail the build).
+- To wire a real Nest API again: set `FRONTEND_ONLY=false` and `API_INTERNAL_URL` to that API origin. This turns the static export off and runs the apps as server apps on Vercel again (which uses Active CPU).

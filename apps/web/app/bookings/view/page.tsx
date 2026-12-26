@@ -5,12 +5,12 @@ import { Badge, Button, Card, ErrorState, Skeleton } from "@/components/ui";
 import { api, bookingKeys } from "@/lib/api";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useIdParam } from "@/lib/use-id-param";
+import { Suspense, useEffect, useState } from "react";
 import QRCode from "qrcode";
 
-export default function BookingDetailPage() {
-  const params = useParams<{ id: string }>();
+function BookingDetailPage() {
+  const params = useIdParam();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: bookingKeys.detail(params.id),
@@ -113,5 +113,13 @@ export default function BookingDetailPage() {
         </Card>
       </div>
     </AppShell>
+  );
+}
+
+export default function BookingDetailPageRoute() {
+  return (
+    <Suspense fallback={null}>
+      <BookingDetailPage />
+    </Suspense>
   );
 }

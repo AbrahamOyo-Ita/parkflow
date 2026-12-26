@@ -6,7 +6,15 @@ export type TokenStore = {
   onUnauthorized?: () => void;
 };
 
-export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders?: () => Record<string, string>) {
+export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export function createApiClient(
+  baseUrl: string,
+  store: TokenStore,
+  extraHeaders?: () => Record<string, string>,
+  /** Swap in another transport, e.g. the in-browser demo API. Defaults to the global fetch. */
+  fetchImpl: FetchLike = (input, init) => fetch(input, init),
+) {
   let refreshPromise: Promise<boolean> | null = null;
 
   async function tryRefresh(): Promise<boolean> {
@@ -14,7 +22,7 @@ export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders
     refreshPromise = (async () => {
       try {
         const refreshToken = (await store.getRefreshToken?.()) ?? null;
-        const res = await fetch(`${baseUrl}/api/v1/auth/refresh`, {
+        const res = await fetchImpl(`${baseUrl}/api/v1/auth/refresh`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -41,7 +49,7 @@ export function createApiClient(baseUrl: string, store: TokenStore, extraHeaders
       ...(init.headers as Record<string, string> | undefined),
     };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${baseUrl}${path}`, { ...init, headers, credentials: "include" });
+    const res = await fetchImpl(`${baseUrl}${path}`, { ...init, headers, credentials: "include" });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && !retried && !path.includes("/auth/login") && !path.includes("/auth/refresh")) {
       const ok = await tryRefresh();

@@ -1,0 +1,7 @@
+{
+  "redirects": [
+    { "source": "/parking/:id", "destination": "/parking?id=:id", "permanent": true },
+    { "source": "/book/:id", "destination": "/book?id=:id", "permanent": true },
+    { "source": "/bookings/:id((?!view$)[^/]+)", "destination": "/bookings/view?id=:id", "permanent": true }
+  ]
+}

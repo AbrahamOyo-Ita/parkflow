@@ -29,7 +29,7 @@ export function AvailabilityBadge({ status }: { status: string }) {
 
 export function ParkingCard({ facility }: { facility: FacilityCardData }) {
   return (
-    <Link href={`/parking/${facility.id}`} className="block">
+    <Link href={`/parking?id=${encodeURIComponent(facility.id)}`} className="block">
       <article className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-sm transition hover:shadow-md">
         <div className="flex items-start justify-between gap-3">
           <div>

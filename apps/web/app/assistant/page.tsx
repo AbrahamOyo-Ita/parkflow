@@ -23,7 +23,7 @@ export default function AssistantPage() {
       {recs.isLoading && <Skeleton className="mt-6 h-40" />}
       <div className="mt-6 grid gap-3">
         {recs.data?.map((r, i) => (
-          <Link key={r.id} href={`/parking/${r.id}`}>
+          <Link key={r.id} href={`/parking?id=${encodeURIComponent(r.id)}`}>
             <Card>
               <p className="text-xs text-[var(--muted)]">Rank {i + 1} · score {r.score}</p>
               <h2 className="text-lg font-semibold">{r.name}</h2>

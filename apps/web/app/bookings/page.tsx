@@ -25,7 +25,7 @@ function List({ title, items }: { title: string; items: Booking[] }) {
       ) : (
         <div className="mt-3 grid gap-3">
           {items.map((b) => (
-            <Link key={b.id} href={`/bookings/${b.id}`}>
+            <Link key={b.id} href={`/bookings/view?id=${encodeURIComponent(b.id)}`}>
               <Card>
                 <div className="flex items-center justify-between">
                   <div>

@@ -1,6 +1,10 @@
 "use client";
 
 import { createApiClient } from "@parkflow/api-client";
+import { demoFetch } from "@parkflow/demo-api";
+
+/** Frontend-only builds answer the API in the browser, so Vercel runs no server code. */
+const frontendOnly = process.env.NEXT_PUBLIC_FRONTEND_ONLY !== "false";
 
 const ACCESS_KEY = "parkflow_access";
 const REFRESH_KEY = "parkflow_refresh";
@@ -41,7 +45,7 @@ export const api = createApiClient("", {
       window.location.assign("/login");
     }
   },
-});
+}, undefined, frontendOnly ? demoFetch : undefined);
 
 export const parkingKeys = {
   all: ["parking"] as const,

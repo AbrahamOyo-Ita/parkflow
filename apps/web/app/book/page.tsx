@@ -6,11 +6,11 @@ import { DateTimeField, SelectField, SegmentedField } from "@/components/fields"
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useIdParam } from "@/lib/use-id-param";
+import { Suspense, useMemo, useState } from "react";
 
-export default function BookPage() {
-  const params = useParams<{ id: string }>();
+function BookPage() {
+  const params = useIdParam();
   const facility = useQuery({ queryKey: ["parking", params.id], queryFn: () => api.facility(params.id) as Promise<{ name: string; id: string }> });
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.me() as Promise<{ vehicles: { id: string; nickname: string; licensePlate: string; isDefault: boolean }[] }> });
   const [duration, setDuration] = useState("120");
@@ -55,7 +55,7 @@ export default function BookPage() {
       return api.confirmBooking({ holdId: held.hold.id, paymentMethodToken: card }) as Promise<{ id: string }>;
     },
     onSuccess: (booking) => {
-      window.location.assign(`/bookings/${booking.id}`);
+      window.location.assign(`/bookings/view?id=${encodeURIComponent(booking.id)}`);
     },
     onError: (e: Error) => setError(e.message),
   });
@@ -136,5 +136,13 @@ export default function BookPage() {
         </Card>
       </div>
     </AppShell>
+  );
+}
+
+export default function BookPageRoute() {
+  return (
+    <Suspense fallback={null}>
+      <BookPage />
+    </Suspense>
   );
 }

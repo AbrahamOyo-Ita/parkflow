@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AvailabilityBadge } from "@/components/parking-card";
 import { Button, Card, ErrorState, Skeleton } from "@/components/ui";
@@ -7,10 +8,10 @@ import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useIdParam } from "@/lib/use-id-param";
 
-export default function FacilityPage() {
-  const params = useParams<{ id: string }>();
+function FacilityPage() {
+  const params = useIdParam();
   const { data, isLoading, error } = useQuery({
     queryKey: ["parking", params.id],
     queryFn: () => api.facility(params.id) as Promise<Record<string, unknown>>,
@@ -81,7 +82,7 @@ export default function FacilityPage() {
             </span>
           ))}
         </div>
-        <Link href={`/book/${params.id}`}>
+        <Link href={`/book?id=${encodeURIComponent(params.id)}`}>
           <Button className="mt-6">Reserve parking</Button>
         </Link>
       </Card>
@@ -96,5 +97,13 @@ export default function FacilityPage() {
         ))}
       </div>
     </AppShell>
+  );
+}
+
+export default function FacilityPageRoute() {
+  return (
+    <Suspense fallback={null}>
+      <FacilityPage />
+    </Suspense>
   );
 }

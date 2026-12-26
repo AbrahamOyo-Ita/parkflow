@@ -377,14 +377,47 @@ export function createInitialStore(): DemoStore {
   };
 }
 
+/** Bump when the seed data shape changes so browsers drop stale saved demo state. */
+const STORAGE_KEY = "parkflow_demo_store_v1";
+
+function browserStorage(): Storage | null {
+  try {
+    return typeof window !== "undefined" && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadSavedStore(): DemoStore | null {
+  const storage = browserStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as DemoStore) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStore() {
+  const storage = browserStorage();
+  const g = globalThis as unknown as { __parkflowDemo?: DemoStore };
+  if (!storage || !g.__parkflowDemo) return;
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(g.__parkflowDemo));
+  } catch {
+    // Storage full or blocked (private mode): the demo still works in memory for this tab.
+  }
+}
+
 function getStore(): DemoStore {
   const g = globalThis as unknown as { __parkflowDemo?: DemoStore };
-  if (!g.__parkflowDemo) g.__parkflowDemo = createInitialStore();
+  if (!g.__parkflowDemo) g.__parkflowDemo = loadSavedStore() ?? createInitialStore();
   return g.__parkflowDemo;
 }
 
 function json(data: unknown, status = 200) {
-  return Response.json(data, { status });
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }
 
 function err(status: number, code: string, message: string) {
@@ -935,4 +968,20 @@ export async function handleDemoApi(req: Request, pathParts: string[]): Promise<
   }
 
   return err(404, "NOT_FOUND", `Demo API route not found: ${method} /api/v1/${path}`);
+}
+
+/**
+ * A drop-in `fetch` that answers /api/v1/* from the in-browser demo store, so the
+ * frontend needs no server (no Vercel Functions, no Active CPU). Other URLs go to the real fetch.
+ */
+export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const base = typeof window !== "undefined" ? window.location.origin : "http://localhost";
+  const req = new Request(new URL(typeof input === "string" || input instanceof URL ? input : input.url, base), init);
+  const { pathname } = new URL(req.url);
+  const prefix = "/api/v1/";
+  if (!pathname.startsWith(prefix)) return fetch(input, init);
+  const parts = pathname.slice(prefix.length).split("/").filter(Boolean).map(decodeURIComponent);
+  const res = await handleDemoApi(req, parts);
+  if (req.method.toUpperCase() !== "GET") saveStore();
+  return res;
 }
